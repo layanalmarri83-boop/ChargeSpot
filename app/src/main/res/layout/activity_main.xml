@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5EEFF"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:gravity="center_horizontal">
+
+        <!-- App Name -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ChargeSpot"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:textColor="#68429B"
+            android:layout_marginTop="50dp"
+            android:layout_marginBottom="10dp"/>
+
+        <!-- Page Title -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Create Driver Account"
+            android:textSize="18sp"
+            android:textColor="#8065A5"
+            android:layout_marginBottom="35dp"/>
+
+        <!-- Full Name -->
+        <EditText
+            android:id="@+id/fullName"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Full Name"
+            android:inputType="textPersonName"
+            android:backgroundTint="#A982D4"
+            android:textColor="#4B326B"
+            android:textColorHint="#967EB1"
+            android:padding="12dp"
+            android:layout_marginBottom="12dp"/>
+
+        <!-- Email -->
+        <EditText
+            android:id="@+id/email"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Email"
+            android:inputType="textEmailAddress"
+            android:backgroundTint="#A982D4"
+            android:textColor="#4B326B"
+            android:textColorHint="#967EB1"
+            android:padding="12dp"
+            android:layout_marginBottom="12dp"/>
+
+        <!-- Phone Number -->
+        <EditText
+            android:id="@+id/phone"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Phone Number"
+            android:inputType="phone"
+            android:backgroundTint="#A982D4"
+            android:textColor="#4B326B"
+            android:textColorHint="#967EB1"
+            android:padding="12dp"
+            android:layout_marginBottom="12dp"/>
+
+        <!-- Password -->
+        <EditText
+            android:id="@+id/password"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Password"
+            android:inputType="textPassword"
+            android:backgroundTint="#A982D4"
+            android:textColor="#4B326B"
+            android:textColorHint="#967EB1"
+            android:padding="12dp"
+            android:layout_marginBottom="12dp"/>
+
+        <!-- Confirm Password -->
+        <EditText
+            android:id="@+id/confirmPassword"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Confirm Password"
+            android:inputType="textPassword"
+            android:backgroundTint="#A982D4"
+            android:textColor="#4B326B"
+            android:textColorHint="#967EB1"
+            android:padding="12dp"
+            android:layout_marginBottom="30dp"/>
+
+        <!-- Create Account Button -->
+        <Button
+            android:id="@+id/createAccountButton"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:text="Create Account"
+            android:textAllCaps="false"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#8959C5"/>
+
+    </LinearLayout>
+
+</ScrollView>
