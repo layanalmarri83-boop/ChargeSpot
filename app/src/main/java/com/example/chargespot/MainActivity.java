@@ -5,6 +5,9 @@ import android.util.Patterns;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
+import android.content.Intent;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -61,8 +64,53 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        Toast.makeText(this,
-                "Account information is valid!",
-                Toast.LENGTH_LONG).show();
+        FirebaseAuth auth = FirebaseAuth.getInstance();
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+        createAccountButton.setEnabled(false);
+
+        auth.createUserWithEmailAndPassword(emailText, passwordText)
+                .addOnCompleteListener(task -> {
+
+                    if (task.isSuccessful()) {
+
+                        String userId = auth.getCurrentUser().getUid();
+
+                        java.util.Map<String, Object> driver = new java.util.HashMap<>();
+                        driver.put("fullName", fullName.getText().toString().trim());
+                        driver.put("email", emailText);
+                        driver.put("phone", phone.getText().toString().trim());
+
+                        db.collection("drivers")
+                                .document(userId)
+                                .set(driver)
+                                .addOnSuccessListener(aVoid -> {
+                                    createAccountButton.setEnabled(true);
+
+                                    Toast.makeText(this,
+                                            "Account created successfully!",
+                                            Toast.LENGTH_LONG).show();
+                                    Intent intent = new Intent(MainActivity.this, DriverHomeActivity.class);
+                                    startActivity(intent);
+                                    finish();
+
+
+                                })
+                                .addOnFailureListener(e -> {
+                                    createAccountButton.setEnabled(true);
+
+                                    Toast.makeText(this,
+                                            "Account created, but saving data failed: " + e.getMessage(),
+                                            Toast.LENGTH_LONG).show();
+                                });
+
+                    } else {
+                        createAccountButton.setEnabled(true);
+
+                        Toast.makeText(this,
+                                "Account creation failed: " + task.getException().getMessage(),
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 }
