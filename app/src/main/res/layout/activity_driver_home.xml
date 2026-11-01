@@ -18,4 +18,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Add Vehicle" />
+    <Button
+        android:id="@+id/findStationsButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Find Stations" />
 </LinearLayout>
