@@ -12,17 +12,14 @@ import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.Spinner;
 import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
-
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -49,8 +46,10 @@ public class StationSearchActivity extends AppCompatActivity {
                 findViewById(R.id.main), (view, insets) -> {
                     Insets bars = insets.getInsets(
                             WindowInsetsCompat.Type.systemBars());
+                    int side = (int) (24 * getResources().getDisplayMetrics().density);
                     view.setPadding(
-                            bars.left, bars.top, bars.right, bars.bottom);
+                            bars.left + side, bars.top + side,
+                            bars.right + side, bars.bottom + side);
                     return insets;
                 });
 
@@ -80,6 +79,8 @@ public class StationSearchActivity extends AppCompatActivity {
 
         connectorFilterSpinner.setAdapter(adapter);
         searchButton.setOnClickListener(view -> searchStations());
+        findViewById(R.id.backButton)
+                .setOnClickListener(view -> finish());
     }
 
     private void searchStations() {
@@ -146,6 +147,7 @@ public class StationSearchActivity extends AppCompatActivity {
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     List<Result> results = new ArrayList<>();
+
 
                     for (DocumentSnapshot doc : snapshot.getDocuments()) {
                         Double lat = doc.getDouble("latitude");
