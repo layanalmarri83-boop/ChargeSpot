@@ -27,5 +27,9 @@ public class DriverHomeActivity extends AppCompatActivity {
                             AddVehicleActivity.class);
                     startActivity(intent);
                 });
+        findViewById(R.id.findStationsButton)
+                .setOnClickListener(view -> startActivity(new Intent(
+                        DriverHomeActivity.this,
+                        StationSearchActivity.class)));
     }
 }
