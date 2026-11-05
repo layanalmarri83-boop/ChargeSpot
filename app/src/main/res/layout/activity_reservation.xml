@@ -20,7 +20,13 @@
         android:layout_marginBottom="16dp"
         android:text="Station"
         android:textSize="18sp" />
-
+    <TextView
+        android:id="@+id/chargerText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:text="Charger"
+        android:textSize="16sp" />
     <Button
         android:id="@+id/selectDateButton"
         android:layout_width="match_parent"
