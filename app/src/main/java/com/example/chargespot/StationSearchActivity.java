@@ -35,6 +35,7 @@ public class StationSearchActivity extends AppCompatActivity {
     private static class Result {
         String text;
         float distance;
+        String id;
     }
 
     @Override
@@ -182,6 +183,7 @@ public class StationSearchActivity extends AppCompatActivity {
 
                         Result result = new Result();
                         result.distance = distance[0];
+                        result.id = doc.getId();
                         result.text = doc.getString("name")
                                 + "\n" + type
                                 + " | " + price + " SAR/kWh"
@@ -202,7 +204,15 @@ public class StationSearchActivity extends AppCompatActivity {
 
                     stationList.setAdapter(new ArrayAdapter<>(this,
                             android.R.layout.simple_list_item_1, lines));
-
+                    stationList.setOnItemClickListener((parent, view, position, id) -> {
+                        Result selectedStation = results.get(position);
+                            android.content.Intent intent = new android.content.Intent(
+                                    StationSearchActivity.this,
+                                        ChargerAvailabilityActivity.class
+                                );
+                                intent.putExtra("stationId", selectedStation.id);
+                                startActivity(intent);
+                                  });
                     searchButton.setEnabled(true);
                     searchButton.setText("Search");
 
