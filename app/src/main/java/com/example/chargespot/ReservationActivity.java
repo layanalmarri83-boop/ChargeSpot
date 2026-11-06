@@ -22,7 +22,7 @@ import java.util.Map;
 
 public class ReservationActivity extends AppCompatActivity {
 
-    // مفاتيح البيانات اللي تنتقل بين الشاشات (لازم تطابق ما ترسله شاشة أروب)
+    // مفاتيح البيانات اللي تنتقل بين الشاشات (لازم تطابق ما ترسله الشاشة السابقة)
     public static final String EXTRA_STATION_ID = "stationId";
     public static final String EXTRA_STATION_NAME = "stationName";
     public static final String EXTRA_CHARGER_ID = "chargerId";
@@ -83,7 +83,7 @@ public class ReservationActivity extends AppCompatActivity {
 
         stationNameText.setText(stationName != null ? stationName : "Station");
 
-        // نعطّل زر التأكيد لين يتحمّل الشاحن من Firestore
+        // نعطّل زر التأكيد الى ان يتحمّل الشاحن من Firestore
         confirmButton.setEnabled(false);
         loadCharger();
 
