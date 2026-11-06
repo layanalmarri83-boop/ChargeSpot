@@ -21,9 +21,9 @@ public class ReservationActivity extends AppCompatActivity {
     public static final String EXTRA_STATION_NAME = "stationName";
     public static final String EXTRA_CHARGER_ID = "chargerId";
 
-    // قيم للتجربة فقط: استبدليها بمعرّفات حقيقية من Firebase Console
-    private static final String TEST_STATION_ID = "PUT_REAL_STATION_ID";
-    private static final String TEST_CHARGER_ID = "PUT_REAL_CHARGER_ID";
+
+    private static final String TEST_STATION_ID = "CQCIu0A0Zb80nz2ZnpH5";
+    private static final String TEST_CHARGER_ID = "charger1";
 
     private TextView stationNameText;
     private TextView chargerText;

@@ -19,7 +19,7 @@ public class ChargerAvailabilityActivity extends AppCompatActivity {
     private ListView chargerList;
     private final ArrayList<String> stations = new ArrayList<>();
     private final ArrayList<Integer> statusColors = new ArrayList<>();
-
+    private final ArrayList<String> chargerIds = new ArrayList<>();
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -55,7 +55,7 @@ public class ChargerAvailabilityActivity extends AppCompatActivity {
                     android.util.Log.d("D5", "Chargers found: " + queryDocumentSnapshots.size());
                     stations.clear();
                     statusColors.clear();
-
+                    chargerIds.clear();
                     for (com.google.firebase.firestore.QueryDocumentSnapshot document
                             : queryDocumentSnapshots) {
 
@@ -88,6 +88,7 @@ public class ChargerAvailabilityActivity extends AppCompatActivity {
 
                         stations.add("Charger: " + name +"\nStatus: "+ statusText);
                         statusColors.add(color);
+                        chargerIds.add(name);
                     }
 
                     ArrayAdapter<String> adapter =
@@ -113,5 +114,14 @@ public class ChargerAvailabilityActivity extends AppCompatActivity {
                     chargerList.setAdapter(adapter);
 
                 });
+        chargerList.setOnItemClickListener((parent, view, position, id) -> {
+            android.content.Intent intent =
+                    new android.content.Intent(this, ReservationActivity.class);
+            intent.putExtra(ReservationActivity.EXTRA_STATION_ID, selectedStationId);
+            intent.putExtra(ReservationActivity.EXTRA_CHARGER_ID, chargerIds.get(position));
+            intent.putExtra(ReservationActivity.EXTRA_STATION_NAME,
+                    getIntent().getStringExtra("stationName"));
+            startActivity(intent);
+        });
     }
 }
