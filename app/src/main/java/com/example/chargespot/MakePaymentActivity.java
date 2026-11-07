@@ -1,0 +1,189 @@
+package com.example.chargespot;
+
+import android.os.Bundle;
+
+import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import com.google.firebase.firestore.FirebaseFirestore;
+import java.util.HashMap;
+import java.util.Map;
+public class MakePaymentActivity extends AppCompatActivity {
+    private boolean cardValidated = false;
+    private boolean paymentInProgress = false;
+    private FirebaseFirestore db = FirebaseFirestore.getInstance();
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        setContentView(R.layout.activity_make_payment);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
+        android.widget.RadioGroup paymentGroup = findViewById(R.id.rgPaymentMethod);
+        android.widget.Button payNowButton = findViewById(R.id.btnPayNow);
+        androidx.activity.result.ActivityResultLauncher<android.content.Intent> cardLauncher =
+                registerForActivityResult(
+                        new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                        result -> {
+                            if (result.getResultCode() == RESULT_OK
+                                    && result.getData() != null
+                                    && result.getData().getBooleanExtra("cardValidated", false)) {
+                                cardValidated = true;
+                                android.widget.Toast.makeText(
+                                        this,
+                                        "Card details confirmed",
+                                        android.widget.Toast.LENGTH_SHORT
+                                ).show();
+                            }
+                        }
+                );
+
+
+        payNowButton.setOnClickListener(v -> {
+            if (paymentInProgress) {
+                return;
+            }
+            Map<String, Object> paymentData = new HashMap<>();
+            String sessionId = getIntent().getStringExtra("sessionId");
+
+            if (sessionId == null || sessionId.trim().isEmpty()) {
+                android.widget.Toast.makeText(
+                        this,
+                        "Charging session not found.",
+                        android.widget.Toast.LENGTH_LONG
+                ).show();
+                return;
+            }
+
+            paymentData.put("sessionId", sessionId);
+            com.google.firebase.auth.FirebaseUser currentUser =
+                    com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+
+            if (currentUser == null) {
+                android.widget.Toast.makeText(
+                        this,
+                        "Please log in before making a payment.",
+                        android.widget.Toast.LENGTH_LONG
+                ).show();
+                return;
+            }
+
+            paymentData.put("driverId", currentUser.getUid());
+            paymentData.put("amount", 30.0);
+            paymentData.put("status", "success");
+            paymentData.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
+            int selectedMethod =
+                    paymentGroup.getCheckedRadioButtonId();
+            if (selectedMethod == R.id.rbApplePay) {
+                paymentData.put("paymentMethod", "Apple Pay");
+            } else if (selectedMethod == R.id.rbNewCard) {
+                paymentData.put("paymentMethod", "Card");
+            }
+
+            if (selectedMethod == -1) {
+
+                android.widget.Toast.makeText(
+                        this,
+                        "Cannot proceed. Please select a payment method.",
+                        android.widget.Toast.LENGTH_LONG
+                ).show();
+
+            } else if (selectedMethod == R.id.rbApplePay) {
+
+                android.content.Intent intent =
+                        new android.content.Intent(
+                                MakePaymentActivity.this,
+                                PaymentSuccessActivity.class
+                        );
+
+                intent.putExtra("paidAmount", 30.0);
+                paymentInProgress = true;
+                payNowButton.setEnabled(false);
+                db.collection("payments")
+                        .document(currentUser.getUid() + "_" + sessionId)
+                        .set(paymentData)
+                        .addOnSuccessListener(unused -> {
+                            startActivity(intent);
+                            finish();
+                        })
+                        .addOnFailureListener(e -> {
+                            paymentInProgress = false;
+                            payNowButton.setEnabled(true);
+                            String errorMessage = "Payment failed. Please try again.";
+
+                            if (e instanceof com.google.firebase.firestore.FirebaseFirestoreException) {
+                                com.google.firebase.firestore.FirebaseFirestoreException firebaseError =
+                                        (com.google.firebase.firestore.FirebaseFirestoreException) e;
+                                if (firebaseError.getCode() ==
+                                        com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                                    errorMessage = "Payment could not be completed. Please contact support.";
+                                }
+                            }
+
+                            android.widget.Toast.makeText(
+                                    MakePaymentActivity.this,
+                                    errorMessage,
+                                    android.widget.Toast.LENGTH_LONG
+                            ).show();
+                            });
+
+                return;
+
+            } else if (selectedMethod == R.id.rbNewCard) {
+                if (cardValidated) {
+                    android.content.Intent intent =
+                            new android.content.Intent(
+                                    MakePaymentActivity.this,
+                                    PaymentSuccessActivity.class
+                            );
+
+                    intent.putExtra("paidAmount", 30.0);
+                    paymentInProgress = true;
+                    payNowButton.setEnabled(false);
+                    db.collection("payments")
+                            .document(currentUser.getUid() + "_" + sessionId)
+                            .set(paymentData)
+                            .addOnSuccessListener(unused -> {
+                                startActivity(intent);
+                                finish();
+                            })
+                            .addOnFailureListener(e -> {
+                                paymentInProgress = false;
+                                payNowButton.setEnabled(true);
+                                        String errorMessage = "Payment failed. Please try again.";
+
+                                        if (e instanceof com.google.firebase.firestore.FirebaseFirestoreException) {
+                                            com.google.firebase.firestore.FirebaseFirestoreException firebaseError =
+                                                    (com.google.firebase.firestore.FirebaseFirestoreException) e;
+                                            if (firebaseError.getCode() ==
+                                                    com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                                                errorMessage = "Payment could not be completed. Please contact support.";
+                                            }
+                                        }
+
+                                android.widget.Toast.makeText(
+                                        MakePaymentActivity.this,
+                                        errorMessage,
+                                        android.widget.Toast.LENGTH_LONG
+                                ).show();
+
+                            });
+
+                    return;
+                }
+                android.content.Intent intent =
+                        new android.content.Intent(
+                                MakePaymentActivity.this,
+                                AddCardActivity.class
+                        );
+
+                cardLauncher.launch(intent);
+            }
+        });
+        }
+    }

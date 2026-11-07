@@ -29,6 +29,19 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".MakePaymentActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".AddCardActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".PaymentSuccessActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+            <activity
             android:name=".AddVehicleActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
