@@ -3,6 +3,7 @@ import android.os.Bundle; import android.widget.ArrayAdapter; import android.wid
 import androidx.appcompat.app.AppCompatActivity; import androidx.core.graphics.Insets; import androidx.core.view.ViewCompat; import androidx.core.view.WindowInsetsCompat;
 import com.google.firebase.auth.FirebaseAuth; import com.google.firebase.auth.FirebaseUser; import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.HashMap; import java.util.Locale; import java.util.Map;
+import android.content.Intent;
 public class AddVehicleActivity extends AppCompatActivity {
     private EditText licensePlateInput;
     private EditText batteryCapacityInput;
@@ -12,6 +13,13 @@ public class AddVehicleActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
+            Intent intent = new Intent(AddVehicleActivity.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_add_vehicle);
 
         ViewCompat.setOnApplyWindowInsetsListener(

@@ -110,6 +110,16 @@
             android:textStyle="bold"
             android:textColor="#FFFFFF"
             android:backgroundTint="#8959C5"/>
+        <Button
+            android:id="@+id/goToLoginButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Already have an account? Login"
+            android:textAllCaps="false"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="#A982D4"
+            android:textColor="#FFFFFF" />
+
 
     </LinearLayout>
 
