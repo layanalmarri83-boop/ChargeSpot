@@ -1,12 +1,21 @@
 package com.example.chargespot;
+import com.google.firebase.auth.FirebaseAuth;
 import android.content.Intent; import android.os.Bundle;
 import androidx.activity.EdgeToEdge; import androidx.appcompat.app.AppCompatActivity; import androidx.core.graphics.Insets; import androidx.core.view.ViewCompat; import androidx.core.view.WindowInsetsCompat;
+
 public class DriverHomeActivity extends AppCompatActivity {
 
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
+            Intent intent = new Intent(DriverHomeActivity.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_driver_home);
 
@@ -31,5 +40,11 @@ public class DriverHomeActivity extends AppCompatActivity {
                 .setOnClickListener(view -> startActivity(new Intent(
                         DriverHomeActivity.this,
                         StationSearchActivity.class)));
+        findViewById(R.id.logoutButton).setOnClickListener(v -> { FirebaseAuth.getInstance().signOut();
+            Intent intent = new Intent(DriverHomeActivity.this, MainActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+        });
     }
 }

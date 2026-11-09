@@ -29,6 +29,10 @@ public class MainActivity extends AppCompatActivity {
         createAccountButton = findViewById(R.id.createAccountButton);
 
         createAccountButton.setOnClickListener(v -> createAccount());
+        findViewById(R.id.goToLoginButton).setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, LoginActivity.class);
+            startActivity(intent);
+        });
     }
 
     private void createAccount() {

@@ -11,6 +11,8 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.HashMap;
 import java.util.Map;
+import android.content.Intent;
+import com.google.firebase.auth.FirebaseAuth;
 public class MakePaymentActivity extends AppCompatActivity {
     private boolean cardValidated = false;
     private boolean paymentInProgress = false;
@@ -18,6 +20,13 @@ public class MakePaymentActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
+            Intent intent = new Intent(MakePaymentActivity.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_make_payment);
         double totalCost = getIntent().getDoubleExtra("totalCost", -1);
