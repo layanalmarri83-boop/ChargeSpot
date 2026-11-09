@@ -62,7 +62,7 @@
         android:id="@+id/tvTotalAmount"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="SAR 30.00"
+        android:text="SAR --"
         android:textSize="28sp"
         android:textStyle="bold"
         android:textColor="#6200BD"

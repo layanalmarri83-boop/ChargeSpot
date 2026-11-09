@@ -1,6 +1,7 @@
 package com.example.chargespot;
 
 import android.os.Bundle;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -19,6 +20,22 @@ public class MakePaymentActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_make_payment);
+        double totalCost = getIntent().getDoubleExtra("totalCost", -1);
+
+        if (!Double.isFinite(totalCost) || totalCost <= 0) {
+            Toast.makeText(this,
+                    "Invalid payment amount.",
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        android.widget.TextView tvTotalAmount =
+                findViewById(R.id.tvTotalAmount);
+
+        tvTotalAmount.setText(
+                String.format(java.util.Locale.US,
+                        "SAR %.2f", totalCost)
+        );
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
@@ -74,7 +91,7 @@ public class MakePaymentActivity extends AppCompatActivity {
             }
 
             paymentData.put("driverId", currentUser.getUid());
-            paymentData.put("amount", 30.0);
+            paymentData.put("amount", totalCost);
             paymentData.put("status", "success");
             paymentData.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
             int selectedMethod =
@@ -101,7 +118,7 @@ public class MakePaymentActivity extends AppCompatActivity {
                                 PaymentSuccessActivity.class
                         );
 
-                intent.putExtra("paidAmount", 30.0);
+                intent.putExtra("paidAmount", totalCost);
                 paymentInProgress = true;
                 payNowButton.setEnabled(false);
                 db.collection("payments")
@@ -142,7 +159,7 @@ public class MakePaymentActivity extends AppCompatActivity {
                                     PaymentSuccessActivity.class
                             );
 
-                    intent.putExtra("paidAmount", 30.0);
+                    intent.putExtra("paidAmount", totalCost);
                     paymentInProgress = true;
                     payNowButton.setEnabled(false);
                     db.collection("payments")
