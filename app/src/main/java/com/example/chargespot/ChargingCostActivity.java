@@ -67,7 +67,7 @@ public class ChargingCostActivity extends AppCompatActivity {
                     }
 
                     Double pricePerKwh =
-                            document.getDouble("pticePerKwh");
+                            document.getDouble("pricePerKwh");
 
                     if (pricePerKwh == null
                             || !Double.isFinite(pricePerKwh)
