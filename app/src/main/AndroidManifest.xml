@@ -50,6 +50,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".MyReservationsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ChargerAvailabilityActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />

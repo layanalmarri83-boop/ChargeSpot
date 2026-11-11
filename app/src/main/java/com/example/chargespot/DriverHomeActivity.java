@@ -40,6 +40,10 @@ public class DriverHomeActivity extends AppCompatActivity {
                 .setOnClickListener(view -> startActivity(new Intent(
                         DriverHomeActivity.this,
                         StationSearchActivity.class)));
+        findViewById(R.id.myReservationsButton)
+                .setOnClickListener(view -> startActivity(new Intent(
+                        DriverHomeActivity.this,
+                        MyReservationsActivity.class)));
         findViewById(R.id.logoutButton).setOnClickListener(v -> { FirebaseAuth.getInstance().signOut();
             Intent intent = new Intent(DriverHomeActivity.this, MainActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
