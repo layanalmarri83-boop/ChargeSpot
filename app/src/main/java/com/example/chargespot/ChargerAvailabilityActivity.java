@@ -25,7 +25,7 @@ public class ChargerAvailabilityActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_charger_availability);
         chargerList = findViewById(R.id.chargerList);
-
+        ReservationHoldManager.updateAll(null);
         loadChargerAvailability();
 
     }
