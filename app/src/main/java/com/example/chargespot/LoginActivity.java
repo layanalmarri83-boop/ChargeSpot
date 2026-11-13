@@ -49,7 +49,12 @@ public class LoginActivity extends AppCompatActivity {
                                 .document(uid)
                                 .get()
                                 .addOnSuccessListener(doc -> openHome(doc.exists()))
-                                .addOnFailureListener(e -> openHome(false));
+                                .addOnFailureListener(e -> {
+                                    auth.signOut();
+                                    Toast.makeText(this,
+                                            "Could not verify your account. Please check your connection and try again.",
+                                            Toast.LENGTH_LONG).show();
+                                });
 
                     } else {
 
