@@ -2,6 +2,7 @@ package com.example.chargespot;
 import android.content.Intent; import android.os.Bundle; import android.widget.Button; import android.widget.EditText; import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
 public class LoginActivity extends AppCompatActivity {
     EditText loginEmail, loginPassword;
     Button loginButton;
@@ -42,18 +43,18 @@ public class LoginActivity extends AppCompatActivity {
                                 "Login Successful",
                                 Toast.LENGTH_SHORT).show();
 
-                        Intent intent = new Intent(
-                                LoginActivity.this,
-                                DriverHomeActivity.class
-                        );
-
-                        intent.setFlags(
-                                Intent.FLAG_ACTIVITY_NEW_TASK |
-                                        Intent.FLAG_ACTIVITY_CLEAR_TASK
-                        );
-
-                        startActivity(intent);
-                        finish();
+                        String uid = auth.getCurrentUser().getUid();
+                        FirebaseFirestore.getInstance()
+                                .collection("admins")
+                                .document(uid)
+                                .get()
+                                .addOnSuccessListener(doc -> openHome(doc.exists()))
+                                .addOnFailureListener(e -> {
+                                    auth.signOut();
+                                    Toast.makeText(this,
+                                            "Could not verify your account. Please check your connection and try again.",
+                                            Toast.LENGTH_LONG).show();
+                                });
 
                     } else {
 
@@ -62,5 +63,14 @@ public class LoginActivity extends AppCompatActivity {
                                 Toast.LENGTH_SHORT).show();
                     }
                 });
+    }
+    private void openHome(boolean isAdmin) {
+        Intent intent = new Intent(
+                LoginActivity.this,
+                isAdmin ? StationManagementActivity.class : DriverHomeActivity.class
+        );
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 }
