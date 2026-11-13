@@ -94,15 +94,80 @@ public class StationManagementActivity extends AppCompatActivity {
                         Toast.LENGTH_LONG).show());
     }
     private void showActionsDialog(int position) {
+        String stationId = stationIds.get(position);
+        String stationName = stationNames.get(position);
+
         new AlertDialog.Builder(this)
-                .setTitle(stationNames.get(position))
-                .setItems(new String[]{"Edit", "Delete"}, (d, which) -> {
+                .setTitle(stationName)
+                .setItems(new String[]{"Edit", "Delete", "Update Charger Status"}, (dialog, which) -> {
                     if (which == 0) {
                         showStationDialog(position);
-                    } else {
+                    } else if (which == 1) {
                         confirmDelete(position);
+                    } else {
+                        showChargerPicker(stationId);
                     }
                 })
+                .show();
+    }
+    private void showChargerPicker(String stationId) {
+        db.collection("stations").document(stationId).collection("chargers")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    List<DocumentSnapshot> chargers = snapshot.getDocuments();
+                    if (chargers.isEmpty()) {
+                        Toast.makeText(this, "No chargers found for this station.",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    String[] chargerNames = new String[chargers.size()];
+                    for (int i = 0; i < chargers.size(); i++) {
+                        chargerNames[i] = chargers.get(i).getId();
+                    }
+
+                    new AlertDialog.Builder(this)
+                            .setTitle("Select Charger")
+                            .setItems(chargerNames, (dialog, which) ->
+                                    showChargerStatusDialog(chargers.get(which).getReference()))
+                            .setNegativeButton("Cancel", null)
+                            .show();
+                })
+                .addOnFailureListener(e -> {
+                    android.util.Log.e("ChargerStatus", "Failed to load chargers", e);
+                    Toast.makeText(this, "Could not load chargers. Please try again.",
+                            Toast.LENGTH_LONG).show();
+                });
+    }
+    private void showChargerStatusDialog(DocumentReference chargerRef) {
+        String[] labels = {"Available", "Occupied", "Out of Service"};
+        String[] values = {"available", "occupied", "out_of_service"};
+
+        new AlertDialog.Builder(this)
+                .setTitle("Update Status: " + chargerRef.getId())
+                .setItems(labels, (dialog, which) -> {
+                    String newStatus = values[which];
+
+                    db.runTransaction(transaction -> {
+                        DocumentSnapshot charger = transaction.get(chargerRef);
+                        if (!charger.exists()) {
+                            return "This charger no longer exists.";
+                        }
+                        if ("reserved".equals(charger.getString("status"))) {
+                            return "This charger is reserved. Try again after the hold ends.";
+                        }
+
+                        transaction.update(chargerRef, "status", newStatus);
+                        return "Charger status updated to " + labels[which] + ".";
+                    }).addOnSuccessListener(message ->
+                            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                    ).addOnFailureListener(e -> {
+                        android.util.Log.e("ChargerStatus", "Failed to update charger status", e);
+                        Toast.makeText(this, "Could not update the charger status.",
+                                Toast.LENGTH_LONG).show();
+                    });
+                })
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
