@@ -48,7 +48,13 @@ public class LoginActivity extends AppCompatActivity {
                                 .collection("admins")
                                 .document(uid)
                                 .get()
-                                .addOnSuccessListener(doc -> openHome(doc.exists()))
+                                .addOnSuccessListener(doc -> {
+                                    if (doc.exists()) {
+                                        openHome(true);
+                                    } else {
+                                        checkDriverStatus(uid);
+                                    }
+                                })
                                 .addOnFailureListener(e -> {
                                     auth.signOut();
                                     Toast.makeText(this,
@@ -62,6 +68,47 @@ public class LoginActivity extends AppCompatActivity {
                                 "Invalid email or password",
                                 Toast.LENGTH_SHORT).show();
                     }
+                });
+    }
+    private void checkDriverStatus(String uid) {
+
+        FirebaseFirestore.getInstance()
+                .collection("drivers")
+                .document(uid)
+                .get()
+                .addOnSuccessListener(driverDoc -> {
+
+                    if (!driverDoc.exists()) {
+                        auth.signOut();
+
+                        Toast.makeText(this,
+                                "Driver account not found.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+
+                    Boolean isSuspended =
+                            driverDoc.getBoolean("isSuspended");
+
+                    if (Boolean.TRUE.equals(isSuspended)) {
+
+                        auth.signOut();
+
+                        Toast.makeText(this,
+                                "Your account has been suspended.",
+                                Toast.LENGTH_LONG).show();
+
+                    } else {
+                        openHome(false);
+                    }
+                })
+                .addOnFailureListener(e -> {
+
+                    auth.signOut();
+
+                    Toast.makeText(this,
+                            "Could not check account status.",
+                            Toast.LENGTH_LONG).show();
                 });
     }
     private void openHome(boolean isAdmin) {
