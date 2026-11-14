@@ -33,6 +33,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Add Station" />
+    <Button
+        android:id="@+id/btnManageUsers"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Manage User Accounts" />
 
     <Button
         android:id="@+id/btnLogout"

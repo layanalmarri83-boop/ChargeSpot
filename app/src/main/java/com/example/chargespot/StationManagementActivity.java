@@ -61,6 +61,13 @@ public class StationManagementActivity extends AppCompatActivity {
 
         loadStations();
         findViewById(R.id.btnAddStation).setOnClickListener(v -> showStationDialog(-1));
+        findViewById(R.id.btnManageUsers).setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    StationManagementActivity.this,
+                    UserManagementActivity.class
+            );
+            startActivity(intent);
+        });
         findViewById(R.id.btnLogout).setOnClickListener(v -> {
             FirebaseAuth.getInstance().signOut();
             Intent intent = new Intent(this, LoginActivity.class);
