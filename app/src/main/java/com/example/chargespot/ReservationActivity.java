@@ -28,7 +28,10 @@ public class ReservationActivity extends AppCompatActivity {
     public static final String EXTRA_STATION_ID = "stationId";
     public static final String EXTRA_STATION_NAME = "stationName";
     public static final String EXTRA_CHARGER_ID = "chargerId";
-
+    public static final String EXTRA_RESERVATION_ID = "reservationId";
+    public static final String EXTRA_DATE = "date";
+    public static final String EXTRA_START_TIME = "startTime";
+    public static final String EXTRA_END_TIME = "endTime";
 
 
 
@@ -48,6 +51,10 @@ public class ReservationActivity extends AppCompatActivity {
     private String selectedDate;       // مثل 2026-11-10
     private String selectedStartTime;  // مثل 18:00
     private String selectedEndTime;    // مثل 19:00
+    private String reservationId;      // null = new reservation, otherwise edit mode
+    private String originalDate;
+    private String originalStartTime;
+    private String originalEndTime;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -91,7 +98,21 @@ public class ReservationActivity extends AppCompatActivity {
         }
 
         stationNameText.setText(stationName != null ? stationName : "Station");
+        reservationId = getIntent().getStringExtra(EXTRA_RESERVATION_ID);
+        if (reservationId != null) {
+            originalDate = getIntent().getStringExtra(EXTRA_DATE);
+            originalStartTime = getIntent().getStringExtra(EXTRA_START_TIME);
+            originalEndTime = getIntent().getStringExtra(EXTRA_END_TIME);
 
+            selectedDate = originalDate;
+            selectedStartTime = originalStartTime;
+            selectedEndTime = originalEndTime;
+
+            selectDateButton.setText(selectedDate);
+            startTimeButton.setText(selectedStartTime);
+            endTimeButton.setText(selectedEndTime);
+            confirmButton.setText("Save Changes");
+        }
         // نعطّل زر التأكيد الى ان يتحمّل الشاحن من Firestore
         confirmButton.setEnabled(false);
         loadCharger();
@@ -177,6 +198,7 @@ public class ReservationActivity extends AppCompatActivity {
     }
 
     private void confirmReservation() {
+
         // 1) حقول ناقصة
         if (selectedDate == null || selectedStartTime == null
                 || selectedEndTime == null) {
@@ -211,7 +233,14 @@ public class ReservationActivity extends AppCompatActivity {
                     Toast.LENGTH_LONG).show();
             return;
         }
-
+// Edit mode: nothing changed
+        if (reservationId != null
+                && selectedDate.equals(originalDate)
+                && selectedStartTime.equals(originalStartTime)
+                && selectedEndTime.equals(originalEndTime)) {
+            Toast.makeText(this, "No changes to save", Toast.LENGTH_SHORT).show();
+            return;
+        }
         // 4) الشاحن خارج الخدمة
         if ("out_of_service".equals(chargerStatus)) {
             Toast.makeText(this,
@@ -230,12 +259,16 @@ public class ReservationActivity extends AppCompatActivity {
         }
 
         // مؤقت: التحقق نجح. فحص التعارض والحفظ في الخطوة الجاية
-        checkOverlapAndSave(user.getUid());
+        if (reservationId != null) {
+            recheckAndUpdate(user.getUid());
+        } else {
+            checkOverlapAndSave(user.getUid());
+        }
     }
     // الخطوة 8: نقرأ حجوزات نفس الشاحن في نفس اليوم ونتأكد ما فيه تداخل
     private void checkOverlapAndSave(String driverId) {
         confirmButton.setEnabled(false);
-        confirmButton.setText("Reserving...");
+        confirmButton.setText(reservationId != null ? "Saving..." : "Reserving...");
 
         FirebaseFirestore db = FirebaseFirestore.getInstance();
 
@@ -246,6 +279,10 @@ public class ReservationActivity extends AppCompatActivity {
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     for (QueryDocumentSnapshot doc : snapshot) {
+                        // Edit mode: the reservation being modified does not overlap itself
+                        if (doc.getId().equals(reservationId)) {
+                            continue;
+                        }
                         String status = doc.getString("status");
                         // الحجوزات الملغية أو المنتهية ما تمنع حجزاً جديداً
                         if ("Cancelled".equals(status) || "Expired".equals(status)) {
@@ -270,7 +307,11 @@ public class ReservationActivity extends AppCompatActivity {
                     }
 
                     // ما فيه تداخل: نحفظ الحجز
-                    saveReservation(db, driverId);
+                    if (reservationId != null) {
+                        updateReservation(db);
+                    } else {
+                        saveReservation(db, driverId);
+                    }
                 })
                 .addOnFailureListener(exception -> {
                     resetConfirmButton();
@@ -302,7 +343,71 @@ public class ReservationActivity extends AppCompatActivity {
                             Toast.LENGTH_LONG).show();
                 });
     }
+    // D7.1: re-read the reservation and the charger before saving the changes
+    private void recheckAndUpdate(String driverId) {
+        confirmButton.setEnabled(false);
+        confirmButton.setText("Saving...");
 
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        db.collection("reservations").document(reservationId).get()
+                .addOnSuccessListener(reservationDoc -> {
+                    if (!reservationDoc.exists()
+                            || !"Reserved".equals(reservationDoc.getString("status"))) {
+                        Toast.makeText(this,
+                                "This reservation can no longer be modified",
+                                Toast.LENGTH_LONG).show();
+                        finish();
+                        return;
+                    }
+
+                    db.collection("stations").document(stationId)
+                            .collection("chargers").document(chargerId)
+                            .get()
+                            .addOnSuccessListener(chargerDoc -> {
+                                chargerStatus = chargerDoc.getString("status");
+                                if ("out_of_service".equals(chargerStatus)) {
+                                    resetConfirmButton();
+                                    Toast.makeText(this,
+                                            "This charger is out of service",
+                                            Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+                                checkOverlapAndSave(driverId);
+                            })
+                            .addOnFailureListener(exception -> {
+                                resetConfirmButton();
+                                Toast.makeText(this,
+                                        "Could not check charger: " + exception.getMessage(),
+                                        Toast.LENGTH_LONG).show();
+                            });
+                })
+                .addOnFailureListener(exception -> {
+                    resetConfirmButton();
+                    Toast.makeText(this,
+                            "Could not check reservation: " + exception.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                });
+    }
+
+    // D7.1: update only date, startTime and endTime (status and other fields stay as they are)
+    private void updateReservation(FirebaseFirestore db) {
+        db.collection("reservations").document(reservationId)
+                .update("date", selectedDate,
+                        "startTime", selectedStartTime,
+                        "endTime", selectedEndTime)
+                .addOnSuccessListener(unused -> {
+                    Toast.makeText(this,
+                            "Reservation updated successfully",
+                            Toast.LENGTH_LONG).show();
+                    finish();
+                })
+                .addOnFailureListener(exception -> {
+                    resetConfirmButton();
+                    Toast.makeText(this,
+                            "Update failed: " + exception.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                });
+    }
     // الخطوة 10: رسالة التأكيد
     private void showConfirmation(String reservationId) {
         new AlertDialog.Builder(this)
@@ -318,6 +423,6 @@ public class ReservationActivity extends AppCompatActivity {
 
     private void resetConfirmButton() {
         confirmButton.setEnabled(true);
-        confirmButton.setText("Confirm Reservation");
+        confirmButton.setText(reservationId != null ? "Save Changes" : "Confirm Reservation");
     }
 }
