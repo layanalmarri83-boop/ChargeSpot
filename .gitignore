@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+# Local IDE settings (each member keeps her own)
+/.idea/
+
+# Firebase config (each member keeps her own copy, do not commit)
+app/google-services.json
