@@ -5,6 +5,7 @@
     android:orientation="vertical"
     android:gravity="center"
     android:padding="24dp">
+
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -14,24 +15,34 @@
         android:layout_marginBottom="24dp" />
 
     <Button
+        android:id="@+id/myProfileButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="My Profile" />
+
+    <Button
         android:id="@+id/addVehicleButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Add Vehicle" />
+
     <Button
         android:id="@+id/findStationsButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Find Stations" />
+
     <Button
         android:id="@+id/myReservationsButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="My Reservations" />
+
     <Button
         android:id="@+id/logoutButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Log Out"
         android:layout_marginTop="16dp" />
+
 </LinearLayout>
