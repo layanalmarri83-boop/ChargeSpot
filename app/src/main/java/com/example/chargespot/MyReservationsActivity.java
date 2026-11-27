@@ -143,14 +143,18 @@ public class MyReservationsActivity extends AppCompatActivity {
             return;
         }
 
-        String[] options = {"Modify", "Cancel Reservation"};
+        String[] options = {"Modify", "Cancel Reservation","Check in"};
         new AlertDialog.Builder(this)
                 .setTitle("Reservation")
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
                         openModify(reservation);
-                    } else {
+                    } else if (which == 1) {
                         confirmCancel(reservation);
+                    } else if (which == 2) {
+                        startActivity(new android.content.Intent(
+                                MyReservationsActivity.this,
+                                ChargingCheckInActivity.class));
                     }
                 })
                 .setNegativeButton("Close", null)
