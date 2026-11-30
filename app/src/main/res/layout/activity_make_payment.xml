@@ -101,9 +101,21 @@
             android:textSize="18sp"
             android:padding="12dp"
             android:buttonTint="#6200BD"/>
-
+        <RadioButton
+            android:id="@+id/rbSavedCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="12dp"
+            android:textSize="18sp"
+            android:buttonTint="#6200BD"
+            android:visibility="gone" />
     </RadioGroup>
-
+    <Button
+        android:id="@+id/btnViewSavedCards"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/d13_view_saved_cards"
+        android:textAllCaps="false" />
     <Button
         android:id="@+id/btnPayNow"
         android:layout_width="match_parent"

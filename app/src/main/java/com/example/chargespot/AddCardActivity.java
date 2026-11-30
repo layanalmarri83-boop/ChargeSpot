@@ -184,7 +184,13 @@ public class AddCardActivity extends AppCompatActivity {
                     new android.content.Intent();
 
             result.putExtra("cardValidated", true);
+            android.widget.CheckBox saveCardBox = findViewById(R.id.cbSaveCard);
+            boolean saveCard = saveCardBox.isChecked();
 
+            result.putExtra("saveCard", saveCard);
+            if (saveCard) {
+                result.putExtra("cardLastFour", number.substring(number.length() - 4));
+            }
             setResult(RESULT_OK, result);
             finish();
         });

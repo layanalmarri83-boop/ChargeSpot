@@ -29,6 +29,27 @@ public class MakePaymentActivity extends AppCompatActivity {
         }
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_make_payment);
+        android.widget.RadioButton savedCardOption = findViewById(R.id.rbSavedCard);
+
+        androidx.activity.result.ActivityResultLauncher<Intent> savedCardLauncher =
+                registerForActivityResult(
+                        new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                        result -> {
+                            if (result.getResultCode() != RESULT_OK || result.getData() == null) {
+                                return;
+                            }
+
+                            String label = result.getData().getStringExtra("selectedCardLabel");
+                            if (label == null || label.isEmpty()) {
+                                return;
+                            }
+
+                            savedCardOption.setText(label);
+                            savedCardOption.setVisibility(android.view.View.VISIBLE);
+                            savedCardOption.setChecked(true);
+                        });
+        findViewById(R.id.btnViewSavedCards).setOnClickListener(v ->
+                savedCardLauncher.launch(new Intent(this, SavedCardsActivity.class)));
         double totalCost = getIntent().getDoubleExtra("totalCost", -1);
 
         if (!Double.isFinite(totalCost) || totalCost <= 0) {
@@ -60,6 +81,28 @@ public class MakePaymentActivity extends AppCompatActivity {
                                     && result.getData() != null
                                     && result.getData().getBooleanExtra("cardValidated", false)) {
                                 cardValidated = true;
+                                Intent cardResult = result.getData();
+
+                                if (cardResult.getBooleanExtra("saveCard", false)) {
+                                    String lastFour = cardResult.getStringExtra("cardLastFour");
+                                    com.google.firebase.auth.FirebaseUser driver =
+                                            FirebaseAuth.getInstance().getCurrentUser();
+                                    if (driver != null && lastFour != null && lastFour.matches("[0-9]{4}")) {
+                                        Map<String, Object> savedCard = new HashMap<>();
+                                        savedCard.put("lastFour", lastFour);
+
+                                        db.collection("drivers")
+                                                .document(driver.getUid())
+                                                .collection("savedCards")
+                                                .add(savedCard)
+                                                .addOnFailureListener(error ->
+                                                        Toast.makeText(
+                                                                MakePaymentActivity.this,
+                                                                "Couldn't save this card. You can still pay.",
+                                                                Toast.LENGTH_LONG
+                                                        ).show());
+                                    }
+                                }
                                 android.widget.Toast.makeText(
                                         this,
                                         "Card details confirmed",
@@ -107,7 +150,7 @@ public class MakePaymentActivity extends AppCompatActivity {
                     paymentGroup.getCheckedRadioButtonId();
             if (selectedMethod == R.id.rbApplePay) {
                 paymentData.put("paymentMethod", "Apple Pay");
-            } else if (selectedMethod == R.id.rbNewCard) {
+            } else if (selectedMethod == R.id.rbNewCard || selectedMethod == R.id.rbSavedCard) {
                 paymentData.put("paymentMethod", "Card");
             }
 
@@ -160,8 +203,8 @@ public class MakePaymentActivity extends AppCompatActivity {
 
                 return;
 
-            } else if (selectedMethod == R.id.rbNewCard) {
-                if (cardValidated) {
+            } else if (selectedMethod == R.id.rbNewCard || selectedMethod == R.id.rbSavedCard) {
+                if (selectedMethod == R.id.rbSavedCard || cardValidated) {
                     android.content.Intent intent =
                             new android.content.Intent(
                                     MakePaymentActivity.this,

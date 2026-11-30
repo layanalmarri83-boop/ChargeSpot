@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="d13_saved_cards_title">Saved Cards</string>
+    <string name="d13_no_saved_cards">No saved cards yet</string>
+    <string name="d13_save_card">Save this card for future payments</string>
+    <string name="d13_view_saved_cards">View Saved Cards</string>
+</resources>
