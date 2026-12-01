@@ -12,6 +12,24 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.Locale;
 
 public class ChargingCostActivity extends AppCompatActivity {
+    public static android.content.Intent createIntent(
+            android.content.Context context,
+            String sessionId,
+            String stationId,
+            String chargerId,
+            double energyUsedKwh) {
+
+        android.content.Intent intent =
+                new android.content.Intent(
+                        context, ChargingCostActivity.class);
+
+        intent.putExtra("sessionId", sessionId);
+        intent.putExtra("stationId", stationId);
+        intent.putExtra("chargerId", chargerId);
+        intent.putExtra("energyUsedKwh", energyUsedKwh);
+
+        return intent;
+    }
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

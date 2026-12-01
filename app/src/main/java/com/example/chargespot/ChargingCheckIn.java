@@ -52,7 +52,7 @@ public class ChargingCheckIn {
                 reservation.getString("startTime"),
                 now);
     }
-    public static Task<Void> checkIn(String reservationId) {
+    public static Task<String> checkIn(String reservationId) {
         FirebaseUser driver = FirebaseAuth.getInstance().getCurrentUser();
         if (driver == null) {
             return Tasks.forException(
@@ -67,7 +67,8 @@ public class ChargingCheckIn {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         DocumentReference reservationRef =
                 db.collection("reservations").document(reservationId);
-
+        DocumentReference sessionRef =
+                db.collection("sessions").document();
         return db.runTransaction(transaction -> {
             DocumentSnapshot reservation = transaction.get(reservationRef);
 
@@ -102,7 +103,32 @@ public class ChargingCheckIn {
                         "This charger is not available for check-in.",
                         FirebaseFirestoreException.Code.FAILED_PRECONDITION);
             }
+            Double pricePerKwh = charger.getDouble("pricePerKwh");
 
+            if (pricePerKwh == null
+                    || !Double.isFinite(pricePerKwh)
+                    || pricePerKwh < 0) {
+
+                throw new FirebaseFirestoreException(
+                        "Invalid charger price.",
+                        FirebaseFirestoreException.Code.FAILED_PRECONDITION);
+            }
+
+            java.util.Map<String, Object> sessionData =
+                    new java.util.HashMap<>();
+
+            sessionData.put("driverId", driver.getUid());
+            sessionData.put("reservationId", reservationId);
+            sessionData.put("stationId", stationId);
+            sessionData.put("chargerId", chargerId);
+            sessionData.put("startedAt", FieldValue.serverTimestamp());
+            sessionData.put("endedAt", null);
+            sessionData.put("status", "Active");
+            sessionData.put("energyKwh", 0.0);
+            sessionData.put("pricePerKwh", pricePerKwh);
+            sessionData.put("cost", 0.0);
+
+            transaction.set(sessionRef, sessionData);
             transaction.update(reservationRef,
                     "status", "Checked In",
                     "checkedInAt", FieldValue.serverTimestamp());
@@ -110,7 +136,8 @@ public class ChargingCheckIn {
                     "status", "occupied",
                     "checkInReservationId", reservationId);
 
-            return null;
+            return sessionRef.getId();
+
         });
     }
 

@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="d10_history_title">Charging History</string>
+    <string name="d10_loading">Loading history...</string>
+    <string name="d10_empty">No payment records found.</string>
+    <string name="d10_error">Unable to load history. Please try again.</string>
+    <string name="d10_back">Back</string>
+    <string name="d10_unavailable">Not available</string>
+    <string name="d10_amount">%1$.2f SAR</string>
+    <string name="d10_record">Payment Record\n\nPayment Date: %1$s\nStation: %2$s\nEnergy Used: %3$s\nTotal Cost: %4$s\nPayment Method: %5$s\nPayment Status: %6$s</string>
+</resources>
