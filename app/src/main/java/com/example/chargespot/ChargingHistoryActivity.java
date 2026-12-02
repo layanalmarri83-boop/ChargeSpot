@@ -2,6 +2,7 @@ package com.example.chargespot;
 
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -20,21 +21,28 @@ import com.google.firebase.firestore.Source;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 public class ChargingHistoryActivity extends AppCompatActivity {
 
     private LinearLayout historyContainer;
     private TextView historyMessage;
 
+    private final FirebaseFirestore db =
+            FirebaseFirestore.getInstance();
+
+    private int loadVersion = 0;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        FirebaseUser user =
-                FirebaseAuth.getInstance().getCurrentUser();
-
-        if (user == null) {
+        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
             finish();
             return;
         }
@@ -44,6 +52,7 @@ public class ChargingHistoryActivity extends AppCompatActivity {
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.historyRoot), (view, insets) -> {
+
                     Insets bars = insets.getInsets(
                             WindowInsetsCompat.Type.systemBars());
 
@@ -58,132 +67,341 @@ public class ChargingHistoryActivity extends AppCompatActivity {
 
         findViewById(R.id.historyBackButton)
                 .setOnClickListener(view -> finish());
-
-        loadHistory(user.getUid());
     }
 
-    private boolean isCurrentDriver(String driverId) {
+    @Override
+    protected void onResume() {
+        super.onResume();
 
         FirebaseUser user =
                 FirebaseAuth.getInstance().getCurrentUser();
 
-        return !isFinishing() && !isDestroyed()
+        if (user == null) {
+            finish();
+            return;
+        }
+
+        if (historyContainer != null) {
+            loadHistory(user.getUid());
+        }
+    }
+
+    private boolean isCurrentDriver(String driverId, int version) {
+
+        FirebaseUser user =
+                FirebaseAuth.getInstance().getCurrentUser();
+
+        return !isFinishing()
+                && !isDestroyed()
                 && user != null
-                && driverId.equals(user.getUid());
+                && driverId.equals(user.getUid())
+                && version == loadVersion;
     }
 
     private void loadHistory(String driverId) {
+
+        int version = ++loadVersion;
 
         historyContainer.removeAllViews();
         historyMessage.setVisibility(View.VISIBLE);
         historyMessage.setText(R.string.d10_loading);
 
-        FirebaseFirestore.getInstance()
-                .collection("payments")
+        db.collection("sessions")
                 .whereEqualTo("driverId", driverId)
                 .get(Source.SERVER)
-                .addOnSuccessListener(snapshot -> {
+                .addOnSuccessListener(sessionSnapshot -> {
 
-                    if (!isCurrentDriver(driverId)) {
+                    if (!isCurrentDriver(driverId, version)) {
                         return;
                     }
 
-                    if (snapshot.isEmpty()) {
-                        historyMessage.setText(R.string.d10_empty);
-                        return;
-                    }
+                    db.collection("payments")
+                            .whereEqualTo("driverId", driverId)
+                            .get(Source.SERVER)
+                            .addOnSuccessListener(paymentSnapshot -> {
 
-                    List<DocumentSnapshot> records =
-                            new ArrayList<>(snapshot.getDocuments());
+                                if (!isCurrentDriver(driverId, version)) {
+                                    return;
+                                }
 
-                    records.sort((a, b) ->
-                            Long.compare(paymentTime(b), paymentTime(a)));
-
-                    historyMessage.setVisibility(View.GONE);
-
-                    for (DocumentSnapshot record : records) {
-                        displayRecord(record);
-                    }
+                                showHistory(
+                                        sessionSnapshot.getDocuments(),
+                                        paymentSnapshot.getDocuments(),
+                                        driverId,
+                                        version);
+                            })
+                            .addOnFailureListener(error ->
+                                    showError(driverId, version));
                 })
-                .addOnFailureListener(error -> {
-                    if (isCurrentDriver(driverId)) {
-                        historyMessage.setText(R.string.d10_error);
-                    }
-                });
+                .addOnFailureListener(error ->
+                        showError(driverId, version));
     }
 
-    private long paymentTime(DocumentSnapshot document) {
+    private void showHistory(
+            List<DocumentSnapshot> sessions, List<DocumentSnapshot> payments,
+            String driverId,
+            int version) {
 
-        Object value = document.get("createdAt");
+        Map<String, DocumentSnapshot> paymentMap =
+                new HashMap<>();
 
-        if (value instanceof Timestamp) {
-            return ((Timestamp) value).toDate().getTime();
-        }
+        Set<String> sessionIds = new HashSet<>();
 
-        return Long.MIN_VALUE;
-    }
+        List<DocumentSnapshot> completedSessions =
+                new ArrayList<>();
 
-    private String readText(DocumentSnapshot document, String key) {
+        for (DocumentSnapshot payment : payments) {
 
-        Object value = document.get(key);
+            String sessionId = payment.getString("sessionId");
 
-        if (value instanceof String
-                && !((String) value).trim().isEmpty()) {
-            return (String) value;
-        }
+            if (sessionId != null
+                    && "success".equals(payment.getString("status"))) {
 
-        return getString(R.string.d10_unavailable);
-    }
-
-    private void displayRecord(DocumentSnapshot document) {
-
-        String unavailable = getString(R.string.d10_unavailable);
-
-        String date = unavailable;
-        Object timestamp = document.get("createdAt");
-
-        if (timestamp instanceof Timestamp) {date = DateFormat.getDateTimeInstance(
-                        DateFormat.MEDIUM, DateFormat.SHORT)
-                .format(((Timestamp) timestamp).toDate());
-        }
-
-        String amount = unavailable;
-        Object value = document.get("amount");
-
-        if (value instanceof Number) {
-
-            double cost = ((Number) value).doubleValue();
-
-            if (Double.isFinite(cost) && cost >= 0) {
-                amount = getString(R.string.d10_amount, cost);
+                paymentMap.put(sessionId, payment);
             }
         }
 
-        TextView recordView = new TextView(this);
-        recordView.setTextSize(16);
+        for (DocumentSnapshot session : sessions) {
+
+            sessionIds.add(session.getId());
+
+            if ("Completed".equals(session.getString("status"))) {
+                completedSessions.add(session);
+            }
+        }
+
+        completedSessions.sort((a, b) ->
+                Long.compare(
+                        timeValue(b, "endedAt"),
+                        timeValue(a, "endedAt")));
+
+        historyMessage.setVisibility(View.GONE);
+
+        for (DocumentSnapshot session : completedSessions) {
+
+            displaySession(
+                    session,
+                    paymentMap.get(session.getId()),
+                    driverId,
+                    version);
+        }
+
+        List<DocumentSnapshot> oldPayments =
+                new ArrayList<>(payments);
+
+        oldPayments.sort((a, b) ->
+                Long.compare(
+                        timeValue(b, "createdAt"),
+                        timeValue(a, "createdAt")));
+
+        for (DocumentSnapshot payment : oldPayments) {
+
+            if (!sessionIds.contains(
+                    payment.getString("sessionId"))) {
+
+                displayOldPayment(payment);
+            }
+        }
+
+        if (historyContainer.getChildCount() == 0) {
+            historyMessage.setVisibility(View.VISIBLE);
+            historyMessage.setText("No charging history found.");
+        }
+    }
+
+    private void displaySession(
+            DocumentSnapshot session,
+            DocumentSnapshot payment,
+            String driverId,
+            int version) {
+
+        String stationId = readText(session, "stationId");
+
+        String date = formatDate(session, "startedAt");
+
+        String energy = formatNumber(
+                session, "energyKwh", "kWh");
+
+        String cost = formatNumber(
+                session, "cost", "SAR");
+
+        Double amount = session.getDouble("cost");
+
+        String method = payment == null
+                ? "Not available"
+                : readText(payment, "paymentMethod");
+
+        String paymentStatus;
+
+        if (payment != null) {
+            paymentStatus = "Paid";
+        } else if (amount != null && amount == 0) {
+            paymentStatus = "No payment required";
+        } else {
+            paymentStatus = "Unpaid";
+        }
+
+        TextView recordView = createRecordView();
+
+        String details =
+                "\nEnergy Used: " + energy
+                        + "\nTotal Cost: " + cost
+                        + "\nPayment Method: " + method
+                        + "\nPayment Status: " + paymentStatus;
+
+        String heading =
+                "Charging Session\n\nDate: " + date
+                        + "\nStation: ";
+
+        recordView.setText(heading + stationId + details);
+
+        historyContainer.addView(recordView);
+
+        if (!stationId.equals(
+                getString(R.string.d10_unavailable))
+                && !stationId.contains("/")) {
+
+            db.collection("stations")
+                    .document(stationId)
+                    .get(Source.SERVER)
+                    .addOnSuccessListener(station -> {
+
+                        if (!isCurrentDriver(driverId, version)) {
+                            return;
+                        }
+
+                        String name = station.getString("name");
+
+                        if (name != null && !name.trim().isEmpty()) {
+                            recordView.setText(
+                                    heading + name + details);
+                        }
+                    });
+        }
+
+        if (payment == null
+                && amount != null
+                && Double.isFinite(amount)
+                && amount > 0) {
+
+            Button paymentButton = new Button(this);
+
+            paymentButton.setText("View Cost / Pay");
+
+            paymentButton.setOnClickListener(view ->
+                    startActivity(
+                            ChargingCostActivity.createIntent(
+                                    this, session.getId())));
+
+            historyContainer.addView(paymentButton);
+        }
+
+        addDivider();
+    }
+
+    private void displayOldPayment(DocumentSnapshot payment) {
+
+        TextView recordView = createRecordView();
+
+        String unavailable =
+                getString(R.string.d10_unavailable);
+
+        recordView.setText(getString(
+                R.string.d10_record,
+                formatDate(payment, "createdAt"),
+                unavailable,
+                unavailable,
+                formatNumber(payment, "amount", "SAR"),
+                readText(payment, "paymentMethod"),
+                readText(payment, "status")));
+
+        historyContainer.addView(recordView);
+
+        addDivider();
+    }
+
+    private TextView createRecordView() {
+
+        TextView view = new TextView(this);
+
+        view.setTextSize(16);
 
         int padding = Math.round(
                 16 * getResources().getDisplayMetrics().density);
 
-        recordView.setPadding(
-                padding, padding, padding, padding);
+        view.setPadding(padding, padding, padding, padding);
 
-        recordView.setText(getString(
-                R.string.d10_record,
-                date,
-                unavailable,
-                unavailable,
-                amount,
-                readText(document, "paymentMethod"),
-                readText(document, "status")));
+        return view;
+    }
 
-        historyContainer.addView(recordView);
+    private void addDivider() {
 
         View divider = new View(this);
+
         divider.setBackgroundColor(0xFFCCCCCC);
 
         historyContainer.addView(divider,
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, 1));
+    }
+
+    private long timeValue(
+            DocumentSnapshot document, String key) {
+
+        Timestamp value = document.getTimestamp(key);
+
+        return value == null
+                ? Long.MIN_VALUE
+                : value.toDate().getTime();
+    }
+
+    private String formatDate(
+            DocumentSnapshot document, String key) {
+
+        Timestamp value = document.getTimestamp(key);
+
+        if (value == null) {
+            return getString(R.string.d10_unavailable);
+        }
+
+        return DateFormat.getDateTimeInstance(
+                        DateFormat.MEDIUM, DateFormat.SHORT)
+                .format(value.toDate());
+    }
+
+    private String formatNumber(
+            DocumentSnapshot document,
+            String key,
+            String unit) {
+
+        Double value = document.getDouble(key);
+
+        if (value == null
+                || !Double.isFinite(value)
+                || value < 0) {
+
+            return getString(R.string.d10_unavailable);
+        }
+
+        return String.format(
+                Locale.US, "%.2f %s", value, unit);
+    }
+
+    private String readText(
+            DocumentSnapshot document, String key) {
+
+        String value = document.getString(key);
+
+        return value == null || value.trim().isEmpty()
+                ? getString(R.string.d10_unavailable)
+                : value;
+    }
+
+    private void showError(String driverId, int version) {
+
+        if (isCurrentDriver(driverId, version)) {
+            historyMessage.setVisibility(View.VISIBLE);
+            historyMessage.setText(R.string.d10_error);
+        }
     }
 }
