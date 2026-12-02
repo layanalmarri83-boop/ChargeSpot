@@ -4,7 +4,7 @@ import android.content.Intent; import android.os.Bundle;
 import androidx.activity.EdgeToEdge; import androidx.appcompat.app.AppCompatActivity; import androidx.core.graphics.Insets; import androidx.core.view.ViewCompat; import androidx.core.view.WindowInsetsCompat;
 
 public class DriverHomeActivity extends AppCompatActivity {
-
+    private ChargingSessionAutoCompletion autoCompletion;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -18,7 +18,7 @@ public class DriverHomeActivity extends AppCompatActivity {
         }
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_driver_home);
-
+        autoCompletion = new ChargingSessionAutoCompletion();
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (view, insets) -> {
                     Insets bars = insets.getInsets(
@@ -58,5 +58,22 @@ public class DriverHomeActivity extends AppCompatActivity {
             startActivity(intent);
             finish();
         });
+    }
+    @Override
+    protected void onStart() {
+        super.onStart();
+
+        if (autoCompletion != null) {
+            autoCompletion.startMonitoring();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (autoCompletion != null) {
+            autoCompletion.stopMonitoring();
+        }
+
+        super.onStop();
     }
 }
