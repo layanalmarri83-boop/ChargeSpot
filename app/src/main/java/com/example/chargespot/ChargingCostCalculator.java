@@ -21,4 +21,47 @@ public class ChargingCostCalculator {
                 .setScale(2, RoundingMode.HALF_UP)
                 .doubleValue();
     }
+    public static double resolvePowerKw(
+            String chargingType, Double storedPowerKw) {
+
+        if (storedPowerKw != null) {
+            if (!Double.isFinite(storedPowerKw)
+                    || storedPowerKw <= 0) {
+                throw new IllegalArgumentException(
+                        "Invalid charger power.");
+            }
+            return storedPowerKw;
+        }
+
+        if ("AC".equalsIgnoreCase(chargingType)) {
+            return 22.0;
+        }
+
+        if ("DC".equalsIgnoreCase(chargingType)) {
+            return 50.0;
+        }
+
+        throw new IllegalArgumentException(
+                "Invalid charging type.");
+    }
+
+    public static double calculateEnergy(
+            long startedAtMillis,
+            long endedAtMillis,
+            double powerKw) {
+
+        if (startedAtMillis < 0
+                || endedAtMillis < startedAtMillis
+                || !Double.isFinite(powerKw)
+                || powerKw <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Invalid charging session data.");
+        }
+
+        double durationHours =
+                (endedAtMillis - startedAtMillis) / 3600000.0;
+
+        return durationHours * powerKw;
+    }
 }
