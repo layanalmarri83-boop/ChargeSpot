@@ -24,6 +24,17 @@ public class ChargingSessionAutoCompletion {
 
     private boolean monitoring = false;
 
+    public interface OnSessionCompletedListener {
+        void onSessionCompleted(String sessionId);
+    }
+
+    private OnSessionCompletedListener completionListener;
+
+    public void setOnSessionCompletedListener(
+            OnSessionCompletedListener listener) {
+        this.completionListener = listener;
+    }
+
     private final Runnable checkRunnable = new Runnable() {
         @Override
         public void run() {
@@ -120,6 +131,9 @@ public class ChargingSessionAutoCompletion {
                                             "Session completed: " + sessionId);
 
                                     processingSessions.remove(sessionId);
+                                    if (monitoring && completionListener != null) {
+                                        completionListener.onSessionCompleted(sessionId);
+                                    }
                                 })
                                 .addOnFailureListener(error -> {
 

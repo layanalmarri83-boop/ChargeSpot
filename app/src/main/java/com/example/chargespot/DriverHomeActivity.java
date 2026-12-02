@@ -19,6 +19,13 @@ public class DriverHomeActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_driver_home);
         autoCompletion = new ChargingSessionAutoCompletion();
+        autoCompletion.setOnSessionCompletedListener(sessionId -> {
+            if (!isFinishing() && !isDestroyed()
+                    && FirebaseAuth.getInstance().getCurrentUser() != null) {
+                startActivity(ChargingCostActivity.createIntent(
+                        DriverHomeActivity.this, sessionId));
+            }
+        });
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.main), (view, insets) -> {
                     Insets bars = insets.getInsets(

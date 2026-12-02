@@ -131,7 +131,8 @@ public class ChargingCheckIn {
             transaction.set(sessionRef, sessionData);
             transaction.update(reservationRef,
                     "status", "Checked In",
-                    "checkedInAt", FieldValue.serverTimestamp());
+                    "checkedInAt", FieldValue.serverTimestamp(),
+                    "sessionId", sessionRef.getId());
             transaction.update(chargerRef,
                     "status", "occupied",
                     "checkInReservationId", reservationId);
