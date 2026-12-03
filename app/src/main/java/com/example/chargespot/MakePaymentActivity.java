@@ -29,6 +29,23 @@ public class MakePaymentActivity extends AppCompatActivity {
         }
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_make_payment);
+        android.widget.TextView tvStationName =
+                findViewById(R.id.tvStationName);
+
+        String paymentStationId = getIntent().getStringExtra("stationId");
+
+        if (paymentStationId != null && !paymentStationId.trim().isEmpty()) {
+            FirebaseFirestore.getInstance()
+                    .collection("stations")
+                    .document(paymentStationId)
+                    .get()
+                    .addOnSuccessListener(station -> {
+                        String name = station.getString("name");
+                        if (name != null && !name.trim().isEmpty()) {
+                            tvStationName.setText(name);
+                        }
+                    });
+        }
         double totalCost = getIntent().getDoubleExtra("totalCost", -1);
 
         if (!Double.isFinite(totalCost) || totalCost <= 0) {

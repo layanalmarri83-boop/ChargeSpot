@@ -153,6 +153,7 @@ public class ChargingCostActivity extends AppCompatActivity {
 
                         intent.putExtra("sessionId", sessionId);
                         intent.putExtra("totalCost", cost);
+                        intent.putExtra("stationId", document.getString("stationId"));
 
                         startActivity(intent);
                     });
