@@ -28,7 +28,26 @@ public class MakePaymentActivity extends AppCompatActivity {
             return;
         }
         EdgeToEdge.enable(this);
+
         setContentView(R.layout.activity_make_payment);
+        android.widget.TextView tvStationName =
+                findViewById(R.id.tvStationName);
+
+        String paymentStationId = getIntent().getStringExtra("stationId");
+
+        if (paymentStationId != null && !paymentStationId.trim().isEmpty()) {
+            FirebaseFirestore.getInstance()
+                    .collection("stations")
+                    .document(paymentStationId)
+                    .get()
+                    .addOnSuccessListener(station -> {
+                        String name = station.getString("name");
+                        if (name != null && !name.trim().isEmpty()) {
+                            tvStationName.setText(name);
+                        }
+                    });
+        }
+
         android.widget.RadioButton savedCardOption = findViewById(R.id.rbSavedCard);
 
         androidx.activity.result.ActivityResultLauncher<Intent> savedCardLauncher =
@@ -50,6 +69,7 @@ public class MakePaymentActivity extends AppCompatActivity {
                         });
         findViewById(R.id.btnViewSavedCards).setOnClickListener(v ->
                 savedCardLauncher.launch(new Intent(this, SavedCardsActivity.class)));
+
         double totalCost = getIntent().getDoubleExtra("totalCost", -1);
 
         if (!Double.isFinite(totalCost) || totalCost <= 0) {

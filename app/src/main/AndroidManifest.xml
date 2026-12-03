@@ -87,6 +87,9 @@
         <activity
             android:name=".ChargingCheckInActivity"
             android:exported="false" />
+        <activity
+            android:name=".ChargingHistoryActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
