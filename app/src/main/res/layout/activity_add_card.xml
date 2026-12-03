@@ -61,7 +61,12 @@
             android:inputType="textPersonName"
             android:singleLine="true"
             android:layout_marginBottom="32dp"/>
-
+        <CheckBox
+            android:id="@+id/cbSaveCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="false"
+            android:text="@string/d13_save_card" />
         <Button
             android:id="@+id/btnConfirmCard"
             android:layout_width="match_parent"

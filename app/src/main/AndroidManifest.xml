@@ -81,6 +81,10 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".SavedCardsActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ChargingCheckInActivity"
             android:exported="false" />
     </application>
