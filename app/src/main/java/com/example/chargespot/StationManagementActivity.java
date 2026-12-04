@@ -64,7 +64,14 @@ public class StationManagementActivity extends AppCompatActivity {
         findViewById(R.id.btnManageUsers).setOnClickListener(v -> {
             Intent intent = new Intent(
                     StationManagementActivity.this,
-                    UserManagementActivity.class
+                     UserManagementActivity.class
+            );
+            startActivity(intent);
+        });
+        findViewById(R.id.btnAdminDashboard).setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    StationManagementActivity.this,
+                    AdminDashboardActivity.class
             );
             startActivity(intent);
         });
