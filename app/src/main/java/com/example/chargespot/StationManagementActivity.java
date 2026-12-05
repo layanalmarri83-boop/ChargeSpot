@@ -82,7 +82,10 @@ public class StationManagementActivity extends AppCompatActivity {
         });
         findViewById(R.id.btnFlaggedChargers).setOnClickListener(v -> {
             showFlaggedChargers();
+        });findViewById(R.id.btnHistoricalRecords).setOnClickListener(v -> {
+            showHistoricalRecords();
         });
+
         findViewById(R.id.btnLogout).setOnClickListener(v -> {
             FirebaseAuth.getInstance().signOut();
             Intent intent = new Intent(this, LoginActivity.class);
@@ -92,7 +95,62 @@ public class StationManagementActivity extends AppCompatActivity {
         });
         lvStations.setOnItemClickListener((parent, view, position, id) -> showActionsDialog(position));
     }
-    private void showFlaggedChargers() {
+
+    private void showHistoricalRecords() {
+
+        db.collection("historicalRecords")
+                .orderBy("timestamp",
+                        com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+
+                    if (snapshot.isEmpty()) {
+                        Toast.makeText(this,
+                                "No historical records found",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    List<String> records = new java.util.ArrayList<>();
+
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        String type = doc.getString("type");
+                        String station = doc.getString("stationName");
+
+                        if (station == null) {
+                            station = doc.getString("stationId");
+                        }
+
+                        String details;
+
+                        if ("charger".equals(type)) {
+                            details = "Charger: " + doc.getString("chargerId")
+                                    + "\nOld status: " + doc.getString("oldStatus")
+                                    + "\nNew status: " + doc.getString("newStatus");
+                        } else {
+                            details = "Action: " + doc.getString("action")
+                                    + "\nOld data: " + doc.get("oldData")
+                                    + "\nNew data: " + doc.get("newData");
+                        }
+
+                        records.add("Station: " + station
+                                + "\n" + details
+                                + "\nDate: " + doc.getDate("timestamp"));
+                    }
+
+                    new AlertDialog.Builder(this)
+                            .setTitle("Historical Records")
+                            .setItems(records.toArray(new String[0]), null)
+                            .setNegativeButton("Close", null)
+                            .show();
+
+                })
+                .addOnFailureListener(e ->
+                        Toast.makeText(this,
+                                "Failed to load historical records",
+                                Toast.LENGTH_LONG).show());
+    } private void showFlaggedChargers() {
+
         db.collection("stations").get()
                 .addOnSuccessListener(stations -> {
 
@@ -244,7 +302,16 @@ public class StationManagementActivity extends AppCompatActivity {
                         if ("reserved".equals(charger.getString("status"))) {
                             return "This charger is reserved. Try again after the hold ends.";
                         }
+                        java.util.Map<String, Object> history = new java.util.HashMap<>();
 
+                        history.put("type", "charger");
+                        history.put("stationId", chargerRef.getParent().getParent().getId());
+                        history.put("chargerId", chargerRef.getId());
+                        history.put("oldStatus", charger.getString("status"));
+                        history.put("newStatus", newStatus);
+                        history.put("timestamp", com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                        transaction.set(db.collection("historicalRecords").document(), history);
                         transaction.update(chargerRef, "status", newStatus);
                         return "Charger status updated to " + labels[which] + ".";
                     }).addOnSuccessListener(message ->
@@ -300,20 +367,46 @@ public class StationManagementActivity extends AppCompatActivity {
             double lat = Double.parseDouble(latText);
             double lng = Double.parseDouble(lngText);
 
-            com.google.android.gms.tasks.Task<?> task;
-            if (isEdit) {
-                task = db.collection("stations").document(stationId)
-                        .update("name", name, "latitude", lat, "longitude", lng);
-            } else {
-                Map<String, Object> station = new HashMap<>();
-                station.put("name", name);
-                station.put("latitude", lat);
-                station.put("longitude", lng);
-                station.put("pricePerKwh", 0.0);
-                station.put("available", true);
-                station.put("connectorType", "Type 2");
-                task = db.collection("stations").add(station);
-            }
+            DocumentReference stationRef = isEdit
+                    ? db.collection("stations").document(stationId)
+                    : db.collection("stations").document();
+
+            com.google.android.gms.tasks.Task<?> task =
+                    db.runTransaction(transaction -> {
+
+                        DocumentSnapshot oldStation = transaction.get(stationRef);
+
+                        Map<String, Object> station = new HashMap<>();
+                        station.put("name", name);
+                        station.put("latitude", lat);
+                        station.put("longitude", lng);
+
+                        if (isEdit) {
+                            transaction.update(stationRef, station);
+                        } else {
+                            station.put("pricePerKwh", 0.0);
+                            station.put("available", true);
+                            station.put("connectorType", "Type 2");
+                            transaction.set(stationRef, station);
+                        }
+
+                        Map<String, Object> history = new HashMap<>();
+                        history.put("type", "station");
+                        history.put("stationId", stationRef.getId());
+                        history.put("stationName", name);
+                        history.put("action", isEdit ? "updated" : "created");
+                        history.put("oldData", oldStation.getData());
+                        history.put("newData", station);
+                        history.put("timestamp",
+                                com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                        transaction.set(
+                                db.collection("historicalRecords").document(),
+                                history);
+
+                        return null;
+                    });
+
 
             task.addOnSuccessListener(r -> {
                         Toast.makeText(this,
@@ -324,6 +417,7 @@ public class StationManagementActivity extends AppCompatActivity {
                         loadStations();
                     })
                     .addOnFailureListener(e -> {
+
                         v.setEnabled(true);
                         Toast.makeText(this,
                                 isEdit ? "Failed to update the station. Please try again."
@@ -405,29 +499,56 @@ public class StationManagementActivity extends AppCompatActivity {
     }
 
     private void deleteStation(String stationId) {
-        DocumentReference stationRef = db.collection("stations").document(stationId);
+        DocumentReference stationRef =
+                db.collection("stations").document(stationId);
 
-        stationRef.collection("chargers")
-                .get()
-                .addOnSuccessListener(chargers -> {
-                    WriteBatch batch = db.batch();
-                    for (DocumentSnapshot c : chargers) {
-                        batch.delete(c.getReference());
-                    }
-                    batch.delete(stationRef);
-                    batch.commit()
-                            .addOnSuccessListener(unused -> {
-                                Toast.makeText(this, "Station deleted successfully.",
-                                        Toast.LENGTH_SHORT).show();
-                                loadStations();
-                            })
-                            .addOnFailureListener(e -> Toast.makeText(this,
-                                    "Failed to delete the station. Please try again.",
-                                    Toast.LENGTH_LONG).show());
-                })
-                .addOnFailureListener(e -> Toast.makeText(this,
-                        "Failed to delete the station. Please try again.",
-                        Toast.LENGTH_LONG).show());
+        stationRef.get().addOnSuccessListener(oldStation -> {
+            if (!oldStation.exists()) {
+                Toast.makeText(this, "Station not found.",
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            stationRef.collection("chargers").get()
+                    .addOnSuccessListener(chargers -> {
+                        WriteBatch batch = db.batch();
+
+                        for (DocumentSnapshot c : chargers) {
+                            batch.delete(c.getReference());
+                        }
+
+                        Map<String, Object> history = new HashMap<>();
+                        history.put("type", "station");
+                        history.put("stationId", stationId);
+                        history.put("stationName", oldStation.getString("name"));
+                        history.put("action", "deleted");
+                        history.put("oldData", oldStation.getData());
+                        history.put("newData", null);
+                        history.put("timestamp",
+                                com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+                        batch.set(
+                                db.collection("historicalRecords").document(),
+                                history);
+
+                        batch.delete(stationRef);
+
+                        batch.commit()
+                                .addOnSuccessListener(unused -> {
+                                    Toast.makeText(this,
+                                            "Station deleted successfully.",
+                                            Toast.LENGTH_SHORT).show();
+                                    loadStations();
+                                })
+                                .addOnFailureListener(e -> Toast.makeText(this,
+                                        "Failed to delete the station. Please try again.",
+                                        Toast.LENGTH_LONG).show());
+                    })
+                    .addOnFailureListener(e -> Toast.makeText(this,
+                            "Failed to delete the station. Please try again.",
+                            Toast.LENGTH_LONG).show());
+        }).addOnFailureListener(e -> Toast.makeText(this,
+                "Failed to load station data.",
+                Toast.LENGTH_LONG).show());
     }
-
 }
