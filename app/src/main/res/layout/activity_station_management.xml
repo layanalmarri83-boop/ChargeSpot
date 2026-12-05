@@ -44,6 +44,11 @@
         android:layout_height="wrap_content"
         android:text="Admin Dashboard" />
     <Button
+        android:id="@+id/btnFlaggedChargers"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Flagged Chargers" />
+    <Button
         android:id="@+id/btnLogout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
