@@ -16,13 +16,18 @@ import com.google.firebase.firestore.QueryDocumentSnapshot;
 
 import java.util.ArrayList;
 import java.util.List;
+
 import android.widget.EditText;
+
 import androidx.appcompat.app.AlertDialog;
+
 import java.util.HashMap;
 import java.util.Map;
+
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.WriteBatch;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -64,7 +69,7 @@ public class StationManagementActivity extends AppCompatActivity {
         findViewById(R.id.btnManageUsers).setOnClickListener(v -> {
             Intent intent = new Intent(
                     StationManagementActivity.this,
-                     UserManagementActivity.class
+                    UserManagementActivity.class
             );
             startActivity(intent);
         });
@@ -75,6 +80,9 @@ public class StationManagementActivity extends AppCompatActivity {
             );
             startActivity(intent);
         });
+        findViewById(R.id.btnFlaggedChargers).setOnClickListener(v -> {
+            showFlaggedChargers();
+        });
         findViewById(R.id.btnLogout).setOnClickListener(v -> {
             FirebaseAuth.getInstance().signOut();
             Intent intent = new Intent(this, LoginActivity.class);
@@ -83,6 +91,69 @@ public class StationManagementActivity extends AppCompatActivity {
             finish();
         });
         lvStations.setOnItemClickListener((parent, view, position, id) -> showActionsDialog(position));
+    }
+    private void showFlaggedChargers() {
+        db.collection("stations").get()
+                .addOnSuccessListener(stations -> {
+
+                    List<String> names = new java.util.ArrayList<>();
+                    List<DocumentReference> refs = new java.util.ArrayList<>();
+
+                    List<com.google.android.gms.tasks.Task<com.google.firebase.firestore.QuerySnapshot>>
+                            tasks = new java.util.ArrayList<>();
+
+                    for (DocumentSnapshot station : stations.getDocuments()) {
+                        tasks.add(station.getReference()
+                                .collection("chargers")
+                                .whereEqualTo("status", "out_of_service")
+                                .get());
+                    }
+
+                    com.google.android.gms.tasks.Tasks.whenAllSuccess(tasks)
+                            .addOnSuccessListener(results -> {
+
+                                for (int i = 0; i < results.size(); i++) {
+                                    com.google.firebase.firestore.QuerySnapshot result =
+                                            (com.google.firebase.firestore.QuerySnapshot) results.get(i);
+
+                                    DocumentSnapshot station =
+                                            stations.getDocuments().get(i);
+
+                                    String stationName = station.getString("name");
+
+                                    for (DocumentSnapshot charger : result.getDocuments()) {
+                                        names.add((stationName != null
+                                                ? stationName : station.getId())
+                                                + " - " + charger.getId());
+
+                                        refs.add(charger.getReference());
+                                    }
+                                }
+
+                                if (names.isEmpty()) {
+                                    Toast.makeText(this,
+                                            "No flagged chargers found",
+                                            Toast.LENGTH_SHORT).show();
+                                    return;
+                                }
+
+                                new AlertDialog.Builder(this)
+                                        .setTitle("Flagged Chargers")
+                                        .setItems(names.toArray(new String[0]),
+                                                (dialog, which) ->
+                                                        showChargerStatusDialog(refs.get(which)))
+                                        .setNegativeButton("Close", null)
+                                        .show();
+                            })
+                            .addOnFailureListener(e ->
+                                    Toast.makeText(this,
+                                            "Failed to load chargers",
+                                            Toast.LENGTH_LONG).show());
+                })
+                .addOnFailureListener(e ->
+                        Toast.makeText(this,
+                                "Failed to load stations",
+                                Toast.LENGTH_LONG).show());
     }
 
     private void loadStations() {
@@ -107,13 +178,14 @@ public class StationManagementActivity extends AppCompatActivity {
                         "Failed to load stations. Please try again.",
                         Toast.LENGTH_LONG).show());
     }
+
     private void showActionsDialog(int position) {
         String stationId = stationIds.get(position);
         String stationName = stationNames.get(position);
 
         new AlertDialog.Builder(this)
                 .setTitle(stationName)
-                .setItems(new String[]{"Edit", "Delete", "Update Charger Status"}, (dialog, which) -> {
+                .setItems(new String[]{"Edit", "Delete", "Update   Status"}, (dialog, which) -> {
                     if (which == 0) {
                         showStationDialog(position);
                     } else if (which == 1) {
@@ -124,6 +196,7 @@ public class StationManagementActivity extends AppCompatActivity {
                 })
                 .show();
     }
+
     private void showChargerPicker(String stationId) {
         db.collection("stations").document(stationId).collection("chargers")
                 .get()
@@ -153,6 +226,7 @@ public class StationManagementActivity extends AppCompatActivity {
                             Toast.LENGTH_LONG).show();
                 });
     }
+
     private void showChargerStatusDialog(DocumentReference chargerRef) {
         String[] labels = {"Available", "Occupied", "Out of Service"};
         String[] values = {"available", "occupied", "out_of_service"};
@@ -283,6 +357,7 @@ public class StationManagementActivity extends AppCompatActivity {
         }
         return null;
     }
+
     private void confirmDelete(int position) {
         new AlertDialog.Builder(this)
                 .setTitle("Delete Station")
