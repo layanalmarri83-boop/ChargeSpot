@@ -95,13 +95,105 @@ public class StationManagementActivity extends AppCompatActivity {
         });
         lvStations.setOnItemClickListener((parent, view, position, id) -> showActionsDialog(position));
     }
-
     private void showHistoricalRecords() {
+        android.widget.LinearLayout layout =
+                new android.widget.LinearLayout(this);
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        layout.setPadding(40, 20, 40, 20);
 
-        db.collection("historicalRecords")
-                .orderBy("timestamp",
-                        com.google.firebase.firestore.Query.Direction.DESCENDING)
-                .get()
+        android.widget.Button fromButton =
+                new android.widget.Button(this);
+        fromButton.setText("From Date");
+
+        android.widget.Button toButton =
+                new android.widget.Button(this);
+        toButton.setText("To Date");
+
+        layout.addView(fromButton);
+        layout.addView(toButton);
+
+        final java.util.Calendar[] from = {null};
+        final java.util.Calendar[] to = {null};
+
+        fromButton.setOnClickListener(v -> {
+            java.util.Calendar now = java.util.Calendar.getInstance();
+
+            new android.app.DatePickerDialog(this,
+                    (view, year, month, day) -> {
+                        from[0] = java.util.Calendar.getInstance();
+                        from[0].clear();
+                        from[0].set(year, month, day);
+                        fromButton.setText("From: " + day + "/" +
+                                (month + 1) + "/" + year);
+                    },
+                    now.get(java.util.Calendar.YEAR),
+                    now.get(java.util.Calendar.MONTH),
+                    now.get(java.util.Calendar.DAY_OF_MONTH)).show();
+        });
+
+        toButton.setOnClickListener(v -> {
+            java.util.Calendar now = java.util.Calendar.getInstance();
+
+            new android.app.DatePickerDialog(this,
+                    (view, year, month, day) -> {
+                        to[0] = java.util.Calendar.getInstance();
+                        to[0].clear();
+                        to[0].set(year, month, day);
+                        to[0].add(java.util.Calendar.DAY_OF_MONTH, 1);
+                        toButton.setText("To: " + day + "/" +
+                                (month + 1) + "/" + year);
+                    },
+                    now.get(java.util.Calendar.YEAR),
+                    now.get(java.util.Calendar.MONTH),
+                    now.get(java.util.Calendar.DAY_OF_MONTH)).show();
+        });
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Filter Historical Records")
+                .setView(layout)
+                .setPositiveButton("Filter", null)
+                .setNeutralButton("Show All", (d, w) ->
+                        loadHistoricalRecords(null, null))
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.show();
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    if (from[0] == null || to[0] == null) {
+                        Toast.makeText(this, "Please select both dates",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    if (!from[0].before(to[0])) {
+                        Toast.makeText(this, "Invalid date range",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+
+                    dialog.dismiss();
+                    loadHistoricalRecords(from[0].getTime(),
+                            to[0].getTime());
+                });
+    }
+    private void loadHistoricalRecords(java.util.Date fromDate, java.util.Date toDate) {
+
+        com.google.firebase.firestore.Query query =
+                db.collection("historicalRecords")
+                        .orderBy("timestamp",
+                                com.google.firebase.firestore.Query.Direction.DESCENDING);
+
+        if (fromDate != null) {
+            query = query.whereGreaterThanOrEqualTo("timestamp", fromDate);
+        }
+
+        if (toDate != null) {
+            query = query.whereLessThan("timestamp", toDate);
+        }
+
+        query.get()
                 .addOnSuccessListener(snapshot -> {
 
                     if (snapshot.isEmpty()) {
