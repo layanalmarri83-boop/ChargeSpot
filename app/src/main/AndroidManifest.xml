@@ -96,6 +96,9 @@
         <activity
             android:name=".ReportsActivity"
             android:exported="false" />
+        <activity
+            android:name=".ChargerUtilizationActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

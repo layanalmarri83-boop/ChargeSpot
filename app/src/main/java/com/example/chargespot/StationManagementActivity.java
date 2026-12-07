@@ -68,6 +68,8 @@ public class StationManagementActivity extends AppCompatActivity {
         findViewById(R.id.btnAddStation).setOnClickListener(v -> showStationDialog(-1));
         findViewById(R.id.btnReports).setOnClickListener(v ->
                 startActivity(new Intent(this, ReportsActivity.class)));
+        findViewById(R.id.btnUtilization).setOnClickListener(v ->
+                startActivity(new Intent(this, ChargerUtilizationActivity.class)));
         findViewById(R.id.btnManageUsers).setOnClickListener(v -> {
             Intent intent = new Intent(
                     StationManagementActivity.this,

@@ -59,6 +59,11 @@
         android:layout_height="wrap_content"
         android:text="Usage and Revenue Reports" />
     <Button
+        android:id="@+id/btnUtilization"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Charger Utilization" />
+    <Button
         android:id="@+id/btnLogout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
