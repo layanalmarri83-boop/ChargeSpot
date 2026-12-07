@@ -8,6 +8,7 @@ import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.google.firebase.auth.FirebaseAuth;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -45,6 +46,9 @@ public class ChargerAvailabilityActivity extends AppCompatActivity {
                 .collection("chargers")
                 .addSnapshotListener((queryDocumentSnapshots, error) -> {
                     if (error != null) {
+                        if (FirebaseAuth.getInstance().getCurrentUser() == null) {
+                            return;
+                        }
                         Toast.makeText(this, "Error: " + error.getMessage(), Toast.LENGTH_LONG).show();
                         return;
                     }
