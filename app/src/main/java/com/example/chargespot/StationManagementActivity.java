@@ -345,13 +345,15 @@ public class StationManagementActivity extends AppCompatActivity {
 
         new AlertDialog.Builder(this)
                 .setTitle(stationName)
-                .setItems(new String[]{"Edit", "Delete", "Update   Status"}, (dialog, which) -> {
+                .setItems(new String[]{"Edit", "Delete", "Update   Status","Register Charger Port"}, (dialog, which) -> {
                     if (which == 0) {
                         showStationDialog(position);
                     } else if (which == 1) {
                         confirmDelete(position);
-                    } else {
+                    } else if (which == 2) {
                         showChargerPicker(stationId);
+                    } else if (which == 3) {
+                        showRegisterChargerDialog(stationId);
                     }
                 })
                 .show();
@@ -652,5 +654,118 @@ public class StationManagementActivity extends AppCompatActivity {
         }).addOnFailureListener(e -> Toast.makeText(this,
                 "Failed to load station data.",
                 Toast.LENGTH_LONG).show());
+    }
+    // A24.1 - Register Charger Port
+    private void showRegisterChargerDialog(String stationId) {
+        android.widget.LinearLayout layout =
+                new android.widget.LinearLayout(this);
+
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        layout.setPadding(40, 20, 40, 20);
+
+        android.widget.EditText connectorInput =
+                new android.widget.EditText(this);
+        connectorInput.setHint("Connector Type");
+
+        android.widget.EditText chargingInput =
+                new android.widget.EditText(this);
+        chargingInput.setHint("Charging Type (AC/DC)");
+
+        android.widget.EditText priceInput =
+                new android.widget.EditText(this);
+        priceInput.setHint("Price per kWh");
+        priceInput.setInputType(
+                android.text.InputType.TYPE_CLASS_NUMBER |
+                        android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+
+        layout.addView(connectorInput);
+        layout.addView(chargingInput);
+        layout.addView(priceInput);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Register Charger Port")
+                .setView(layout)
+                .setPositiveButton("Register", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+
+        dialog.show();
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+
+                    String connectorType =
+                            connectorInput.getText().toString().trim();
+
+                    String chargingType =
+                            chargingInput.getText().toString().trim()
+                                    .toUpperCase(java.util.Locale.ROOT);
+
+                    String priceText =
+                            priceInput.getText().toString().trim();
+
+                    if (connectorType.isEmpty()) {
+                        connectorInput.setError("Enter connector type");
+                        return;
+                    }
+
+                    if (!chargingType.equals("AC") &&
+                            !chargingType.equals("DC")) {
+                        chargingInput.setError("Enter AC or DC");
+                        return;
+                    }
+
+                    if (priceText.isEmpty()) {
+                        priceInput.setError("Enter price per kWh");
+                        return;
+                    }
+
+                    double price;
+
+                    try {
+                        price = Double.parseDouble(priceText);
+
+                        if (price <= 0 || Double.isNaN(price)
+                                || Double.isInfinite(price)) {
+                            priceInput.setError("Enter a positive price");
+                            return;
+                        }
+
+                    } catch (NumberFormatException e) {
+                        priceInput.setError("Invalid price");
+                        return;
+                    }
+
+                    java.util.Map<String, Object> charger =
+                            new java.util.HashMap<>();
+
+                    charger.put("connectorType", connectorType);
+                    charger.put("chargingType", chargingType);
+                    charger.put("pricePerKwh", price);
+                    charger.put("status", "available");
+
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                            .setEnabled(false);
+
+                    db.collection("stations")
+                            .document(stationId)
+                            .collection("chargers")
+                            .add(charger)
+                            .addOnSuccessListener(documentReference -> {
+                                Toast.makeText(this,
+                                        "Charger registered successfully.",
+                                        Toast.LENGTH_SHORT).show();
+
+                                dialog.dismiss();
+                            })
+                            .addOnFailureListener(e -> {
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                                        .setEnabled(true);
+
+                                Toast.makeText(this,
+                                        "Failed to register charger. Please try again.",
+                                        Toast.LENGTH_LONG).show();
+                            });
+                });
     }
 }
