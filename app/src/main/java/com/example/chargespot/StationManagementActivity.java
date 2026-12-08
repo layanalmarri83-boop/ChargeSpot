@@ -57,6 +57,12 @@ public class StationManagementActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_station_management);
 
+        // A23.1 - Reservation Trends
+        findViewById(R.id.btnReservationTrends).setOnClickListener(v -> {
+            Intent intent = new Intent(this, ReservationTrendsActivity.class);
+            startActivity(intent);
+        });
+
         ListView lvStations = findViewById(R.id.lvStations);
         tvEmpty = findViewById(R.id.tvEmpty);
 
