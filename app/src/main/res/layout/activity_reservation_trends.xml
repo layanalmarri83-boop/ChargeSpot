@@ -1,0 +1,126 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5EEFF"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Reservation Trends"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:textColor="#68429B"
+            android:gravity="center"
+            android:layout_marginBottom="24dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnDaily"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Daily"
+                android:textAllCaps="false"
+                android:backgroundTint="#8959C5"
+                android:textColor="#FFFFFF"
+                android:layout_marginEnd="6dp"/>
+
+            <Button
+                android:id="@+id/btnWeekly"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Weekly"
+                android:textAllCaps="false"
+                android:backgroundTint="#8959C5"
+                android:textColor="#FFFFFF"
+                android:layout_marginEnd="6dp"/>
+
+            <Button
+                android:id="@+id/btnMonthly"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Monthly"
+                android:textAllCaps="false"
+                android:backgroundTint="#8959C5"
+                android:textColor="#FFFFFF"/>
+
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvTotalReservations"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#FFFFFF"
+            android:padding="20dp"
+            android:layout_marginTop="20dp"
+            android:text="Total Reservations: --"
+            android:textSize="18sp"
+            android:textColor="#4B326B"/>
+
+        <TextView
+            android:id="@+id/tvCancelledReservations"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#FFFFFF"
+            android:padding="20dp"
+            android:layout_marginTop="12dp"
+            android:text="Cancelled Reservations: --"
+            android:textSize="18sp"
+            android:textColor="#4B326B"/>
+
+        <TextView
+            android:id="@+id/tvCancellationRate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#FFFFFF"
+            android:padding="20dp"
+            android:layout_marginTop="12dp"
+            android:text="Cancellation Rate: --"
+            android:textSize="18sp"
+            android:textColor="#4B326B" />
+
+        <TextView
+            android:id="@+id/tvTrends"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#FFFFFF"
+            android:padding="20dp"
+            android:layout_marginTop="16dp"
+            android:text="Reservation Trends"
+            android:textSize="16sp"
+            android:textColor="#4B326B" />
+
+        <Button
+            android:id="@+id/btnRefresh"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Refresh"
+            android:textAllCaps="false"
+            android:backgroundTint="#8959C5"
+            android:textColor="#FFFFFF"/>
+
+        <Button
+            android:id="@+id/btnBack"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Back"
+            android:textAllCaps="false"
+            android:backgroundTint="#A982D4"
+            android:textColor="#FFFFFF"/>
+
+    </LinearLayout>
+</ScrollView>

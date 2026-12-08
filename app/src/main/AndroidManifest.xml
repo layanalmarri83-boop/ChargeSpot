@@ -83,7 +83,6 @@
         <activity
             android:name=".SavedCardsActivity"
             android:exported="false" />
-
         <activity
             android:name=".ChargingCheckInActivity"
             android:exported="false" />
@@ -99,6 +98,10 @@
         <activity
             android:name=".ChargerUtilizationActivity"
             android:exported="false" />
+        <activity
+            android:name=".ReservationTrendsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>
