@@ -12,21 +12,32 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
-
+import android.os.Handler;
+import android.os.Looper;
 public class AdminDashboardActivity extends AppCompatActivity {
 
     private FirebaseFirestore db;
     private TextView tvActiveStations;
     private TextView tvTodaySessions;
     private TextView tvTodayRevenue;
+private IoTSensorSimulator sensorSimulator;
+    private final Handler simulatorHandler =
+            new Handler(Looper.getMainLooper());
 
+    private final Runnable simulationRunnable = new Runnable() {
+        @Override
+        public void run() {
+            sensorSimulator.simulateStatusUpdate();
+            simulatorHandler.postDelayed(this, 30000);
+        }
+    };
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin_dashboard);
 
         db = FirebaseFirestore.getInstance();
-
+        sensorSimulator = new IoTSensorSimulator();
         tvActiveStations = findViewById(R.id.tvActiveStations);
         tvTodaySessions = findViewById(R.id.tvTodaySessions);
         tvTodayRevenue = findViewById(R.id.tvTodayRevenue);
@@ -107,5 +118,17 @@ public class AdminDashboardActivity extends AppCompatActivity {
         Toast.makeText(this,
                 "Failed to load statistics",
                 Toast.LENGTH_SHORT).show();
+    }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        simulatorHandler.removeCallbacks(simulationRunnable);
+        simulatorHandler.post(simulationRunnable);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        simulatorHandler.removeCallbacks(simulationRunnable);
     }
 }

@@ -403,8 +403,12 @@ public class StationManagementActivity extends AppCompatActivity {
                         if (!charger.exists()) {
                             return "This charger no longer exists.";
                         }
-                        if ("reserved".equals(charger.getString("status"))) {
-                            return "This charger is reserved. Try again after the hold ends.";
+                        String currentStatus = charger.getString("status");
+
+                        if ("reserved".equalsIgnoreCase(currentStatus)
+                                || "Reserved".equalsIgnoreCase(currentStatus)
+                                || charger.contains("checkInReservationId")) {
+                            return "This charger is reserved or has an active charging session.";
                         }
                         java.util.Map<String, Object> history = new java.util.HashMap<>();
 
@@ -416,7 +420,12 @@ public class StationManagementActivity extends AppCompatActivity {
                         history.put("timestamp", com.google.firebase.firestore.FieldValue.serverTimestamp());
 
                         transaction.set(db.collection("historicalRecords").document(), history);
-                        transaction.update(chargerRef, "status", newStatus);
+                        Map<String, Object> updates = new HashMap<>();
+
+                        updates.put("status", newStatus);
+                        updates.put("iotSimulated", false);
+
+                        transaction.update(chargerRef, updates);
                         return "Charger status updated to " + labels[which] + ".";
                     }).addOnSuccessListener(message ->
                             Toast.makeText(this, message, Toast.LENGTH_LONG).show()
