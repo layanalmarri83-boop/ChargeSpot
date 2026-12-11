@@ -111,6 +111,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Refresh Statistics" />
+    <Button
+        android:id="@+id/btnBackupRecovery"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+
+        android:textColor="#FFFFFF"
+        android:text="Backup and Recovery"
+        android:textAllCaps="false" />
 
     <Button
         android:id="@+id/btnBack"

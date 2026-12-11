@@ -14,6 +14,7 @@ import java.util.Date;
 import java.util.Locale;
 import android.os.Handler;
 import android.os.Looper;
+import android.content.Intent;
 public class AdminDashboardActivity extends AppCompatActivity {
 
     private FirebaseFirestore db;
@@ -38,12 +39,33 @@ private IoTSensorSimulator sensorSimulator;
 
         db = FirebaseFirestore.getInstance();
         sensorSimulator = new IoTSensorSimulator();
+        BackupManager backupManager = new BackupManager();
+
+        backupManager.isAdmin()
+                .addOnSuccessListener(isAdmin -> {
+                    if (isAdmin) {
+                        BackupScheduler.scheduleBackup(
+                                getApplicationContext());
+                    }
+                })
+                .addOnFailureListener(e ->
+                        android.util.Log.e(
+                                "BackupScheduler",
+                                "Admin verification failed", e));
         tvActiveStations = findViewById(R.id.tvActiveStations);
         tvTodaySessions = findViewById(R.id.tvTodaySessions);
         tvTodayRevenue = findViewById(R.id.tvTodayRevenue);
 
         findViewById(R.id.btnRefresh).setOnClickListener(v ->
                 loadStatistics());
+        findViewById(R.id.btnBackupRecovery)
+                .setOnClickListener(v -> {
+                    Intent intent = new Intent(
+                            AdminDashboardActivity.this,
+                            BackupRecoveryActivity.class);
+
+                    startActivity(intent);
+                });
 
         findViewById(R.id.btnBack).setOnClickListener(v ->
                 finish());
