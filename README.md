@@ -31,6 +31,18 @@ The application aims to make EV charging easier and more convenient.
 * **Reservation Trends:** Booking and cancellation patterns.
 * **Charger Port Registration:** Add a charger port to a station with connector type, AC/DC type and price per kWh, with validation.
 * **Automatic Status Updates:** Simulated IoT sensor readings update charger availability automatically.
+### How to run
+
+**Option 1: install the APK**
+1. Release Link- https://github.com/layanalmarri83-boop/ChargeSpot/releases/tag/v1.0.0 for APK file
+2. Open it and allow installation from this source if asked.
+3. Open ChargeSpot and log in with a test account.
+
+**Option 2: run from source**
+1. Clone the repository: `git clone https://github.com/layanalmarri83-boop/ChargeSpot
+2. Open it in Android Studio and wait for the Gradle sync.
+3. Add the Firebase file `google-services.json` to the `app/` folder (not included in the repository for security; provided by the team).
+4. Run the app on an emulator or a phone.
 
   **Test accounts**
 
