@@ -46,5 +46,10 @@
         android:layout_weight="1"
         android:divider="#DDDDDD"
         android:dividerHeight="1dp" />
+    <Button
+        android:id="@+id/btnBack"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Back" />
 
 </LinearLayout>
