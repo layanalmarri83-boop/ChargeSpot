@@ -40,5 +40,6 @@ The application aims to make EV charging easier and more convenient.
 | Admin | [admin@chargespot.com] | [admin@1234] |
 
 
-**Course:** CS 1350 Software Engineering
+**Course:** CS 1350 Software Engineering.
+
 **Students** Layan Almarri, Jouri Alotaibi, Aroub Albarrak, Norah Alsuhibani, Salma Almutiri. Roaa Rahmoun 
