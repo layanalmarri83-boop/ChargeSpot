@@ -43,6 +43,7 @@ public class UserManagementActivity extends AppCompatActivity {
         );
 
         lvDrivers.setAdapter(adapter);
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
         lvDrivers.setOnItemClickListener(
                 (parent, view, position, id) ->
